@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>下载 HypothesisLab</title>
+<style>
+:root { color-scheme: light; --navy:#102a43; --slate:#405773; --blue:#155ac5; --line:#d6e3f0; --ice:#edf5fd; }
+* { box-sizing:border-box }
+body { margin:0; font: 16px/1.7 "Microsoft YaHei UI",system-ui,sans-serif; color:var(--navy); background:#f7fafc; }
+header { border-bottom:1px solid var(--line); background:#fff; }
+header div, main { max-width:900px; margin:auto; padding-inline:clamp(20px,6vw,52px); }
+header div { padding-block:16px; font-weight:700; }
+.hero { padding-block:clamp(50px,10vw,90px) 36px; }
+h1 { margin:0 0 18px; font-size:clamp(36px,7vw,58px); line-height:1.15; letter-spacing:-.04em; }
+h2 { margin:0 0 14px; font-size:22px; }
+p { margin:0 0 18px; color:var(--slate); max-width:600px; }
+.download { display:inline-block; padding:13px 20px; border-radius:8px; color:white; background:var(--blue); text-decoration:none; font-weight:700; }
+a:not(.download) { color:var(--blue); }
+a:focus-visible { outline:3px solid #e19520; outline-offset:4px; }
+.requirements { margin:12px 0 0; font-size:14px; }
+.steps { border:1px solid var(--line); background:white; padding:clamp(20px,4vw,34px); border-radius:14px; }
+ol { padding-left:24px; margin:0; }
+li { padding-left:5px; margin:12px 0; }
+small { color:var(--slate); }
+footer { padding-block:24px 52px; font-size:14px; color:var(--slate); }
+</style>
+</head>
+<body>
+<header><div>HypothesisLab</div></header>
+<main>
+<section class="hero">
+<h1>在自己的电脑上审查实验方案</h1>
+<p>查看方案风险并回查原文依据。下载运行器后，研究资料、项目记录和模型都在当前使用者的电脑上处理。</p>
+<a class="download" href="https://github.com/Renee959/HypothesisLab-downloads/releases/download/v0.1.0/HypothesisLab-Windows-x64.zip" download>下载 Windows 运行器</a>
+<p class="requirements">适用于 Windows 10 / 11 x64 · 安装模型时需要联网和数 GB 磁盘空间</p>
+</section>
+<section class="steps">
+<h2>首次使用</h2>
+<ol>
+<li>完整解压，打开 <strong>HypothesisLab.exe</strong>。它会启动本机数据库，并在默认浏览器打开工作台。</li>
+<li><a href="https://ollama.com/download/windows">安装并启动本机 Ollama</a>，回到工作台下载 BGE-M3。使用实验审查时再下载审查模型。</li>
+<li>在教学项目里搜索「怎样避免预处理时泄漏测试集信息」，查看检索片段和原始来源。</li>
+</ol>
+</section>
+<footer><a href="https://github.com/Renee959/HypothesisLab-downloads/releases/download/v0.1.0/HypothesisLab-Windows-x64.zip.sha256">下载文件校验值 SHA-256</a></footer>
+</main>
+</body>
+</html>
+
