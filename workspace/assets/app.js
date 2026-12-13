@@ -46,7 +46,7 @@ const auditTime = new Intl.DateTimeFormat("zh-CN", {timeZone:"Asia/Shanghai",dat
 
 const hosted = location.protocol==="https:";
 const fileTypes = ".pdf,.docx,.txt,.md,.csv,.tsv";
-const browserWorkspace=hosted?import("./browser-workspace.js"):null;
+const browserWorkspace=hosted?import("./browser-workspace.js?v=browser-2"):null;
 async function localFetch(path, init={}) {
   if (browserWorkspace) return (await browserWorkspace).browserFetch(path,init);
   return fetch("/api"+path,{...init,credentials:"omit",redirect:"error"});
@@ -94,6 +94,12 @@ function projectForm(dialog=false) {
     <label class="wide">项目名称<input name="title" minlength="2" maxlength="100" placeholder="例如：检索策略对诊断准确率的影响" required autofocus></label>
     <label class="wide">研究目标<textarea name="objective" maxlength="2000"></textarea></label>
     <label class="wide">项目简介<textarea name="description" maxlength="1000"></textarea></label>
+    ${hosted?`<div class="wide drop-area" id="project-attachments">
+      <label for="project-files">实验文档（可选）</label>
+      <input id="project-files" name="attachments" type="file" accept="${fileTypes}" multiple aria-describedby="project-file-help">
+      <p class="subtle" id="project-file-help">可拖入或一次选择多份文件。支持文字版 PDF、DOCX、TXT、Markdown、CSV 和 TSV，每份最多 8 MiB。</p>
+      <ul id="project-file-list" aria-label="已选实验文档" hidden></ul>
+    </div><p class="wide project-progress" role="status" hidden></p>`:""}
     <p class="wide form-error" role="alert" tabindex="-1" hidden></p>
     <div class="wide buttons"><button type="submit" class="btn primary">创建并录入方案</button>${dialog?btn("close-dialog","取消"):""}</div>
   </form>`;
@@ -482,14 +488,17 @@ async function navigate(page) {
   state.preview=null;
   if (page==="report") await loadReport();
 }
-async function createProject(data) {
-  const created=await json("/projects","POST",data);
+async function createProject(form) {
+  const created=hosted?await request("/projects",{method:"POST",body:form}):
+    await json("/projects","POST",Object.fromEntries(form));
   state.projects=[...state.projects,created];
   if ($("project-dialog").open) $("project-dialog").close();
   await loadProject(created.id);
+  const [first]=state.project.documents;
+  if (first) state.planDocument=await request(`/projects/${created.id}/documents/${first.id}`);
   state.stage="plan";
   await navigate("audit");
-  return "已创建项目。";
+  return first?`已创建项目并导入 ${state.project.documents.length} 份实验文档。`:"已创建项目。";
 }
 async function showPreview(selected) {
   if (!selected.length) throw new Error("请至少选择一条建议");
@@ -527,6 +536,12 @@ document.addEventListener("click",event=>{
   if (!element || element.disabled) return;
   const {action,id}=element.dataset;
   if (action==="close-dialog") { element.closest("dialog")?.close(); return; }
+  if (action==="remove-project-file") {
+    const input=$("project-files");
+    setProjectFiles(input,Array.from(input.files).filter((_,index)=>index!==Number(id)));
+    input.focus();
+    return;
+  }
   if (action==="model-toggle") {
     openModelDialog();
     return;
@@ -652,6 +667,7 @@ document.addEventListener("click",event=>{
 });
 document.addEventListener("change",event=>{
   const {id,value}=event.target;
+  if (id==="project-files") showProjectFiles(event.target);
   if (id==="review-model") {
     state.reviewModel=value;
     try {localStorage.setItem("hypothesislab-review-model",value);} catch {}
@@ -708,14 +724,26 @@ document.addEventListener("submit",event=>{
   const pid=state.project?.id;
   const handlers={
     "project-form":async()=>{
-      const error=event.target.querySelector(".form-error");
+      const projectForm=event.target;
+      const error=projectForm.querySelector(".form-error");
+      const progress=projectForm.querySelector(".project-progress");
+      const controls=Array.from(projectForm.elements).filter(control=>!control.disabled);
       error.hidden=true;
-      try { return await createProject(data); }
+      if (progress) {
+        const count=form.getAll("attachments").filter(file=>file.name).length;
+        progress.textContent=count?`正在解析 ${count} 份文档…`:"正在创建项目…";
+        progress.hidden=false;
+      }
+      controls.forEach(control=>{control.disabled=true;});
+      try { return await createProject(form); }
       catch (problem) {
         error.textContent=problem.message;
         error.hidden=false;
         error.focus();
         throw problem;
+      } finally {
+        controls.forEach(control=>{control.disabled=false;});
+        if (progress) progress.hidden=true;
       }
     },
     "plan-form":async()=>{
@@ -774,21 +802,41 @@ setInterval(async()=>{
   }
 },1000);
 
+function showProjectFiles(input) {
+  const list=$("project-file-list");
+  list.innerHTML=Array.from(input.files,(file,index)=>`<li><span>${esc(file.name)}</span>
+    ${btn("remove-project-file","移除","mini",`${idAttr(index)} aria-label="移除 ${esc(file.name)}"`)}</li>`).join("");
+  list.hidden=input.files.length===0;
+}
+function setProjectFiles(input,files) {
+  const transfer=new DataTransfer();
+  files.forEach(file=>transfer.items.add(file));
+  input.files=transfer.files;
+  showProjectFiles(input);
+}
+$("project-dialog").addEventListener("cancel",event=>{
+  if (state.busy) event.preventDefault();
+});
 document.addEventListener("dragover",event=>{
-  const area=event.target.closest("#plan-upload");
+  const area=event.target.closest("#plan-upload,#project-attachments");
   if (!area || !event.dataTransfer.types.includes("Files")) return;
   event.preventDefault();
   area.classList.add("dragging");
 });
 document.addEventListener("dragleave",event=>{
-  const area=event.target.closest("#plan-upload");
+  const area=event.target.closest("#plan-upload,#project-attachments");
   if (area && !area.contains(event.relatedTarget)) area.classList.remove("dragging");
 });
 document.addEventListener("drop",event=>{
-  const area=event.target.closest("#plan-upload");
+  const area=event.target.closest("#plan-upload,#project-attachments");
   if (!area) return;
   event.preventDefault();
   area.classList.remove("dragging");
+  if (area.id==="project-attachments") {
+    const input=$("project-files");
+    if (!input.disabled) setProjectFiles(input,[...input.files,...event.dataTransfer.files]);
+    return;
+  }
   if (event.dataTransfer.files.length!==1) {
     notice("请一次拖入一个文件。",true);
     return;

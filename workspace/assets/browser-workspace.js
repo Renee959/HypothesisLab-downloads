@@ -62,6 +62,38 @@ function addDocument(state,pid,name,kind,url,chunks,digest="") {
   return id;
 }
 
+async function parseAttachment(filename,file) {
+  const name=text(filename?.split(/[\\/]/).at(-1),160);
+  if (!name || !file.size) throw fail("请选择非空文件。");
+  const {kind,chunks}=await parseUpload(name,file);
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await file.arrayBuffer()))).join(",");
+  return {name,kind,chunks,digest};
+}
+
+async function createProject(body) {
+  const form=body instanceof FormData?body:null;
+  const data=form?Object.fromEntries(form):body;
+  const title=text(data?.title,100);
+  if (title.length<2) throw fail("项目名称至少需要两个字符。");
+  const attachments=[];
+  for (const file of form?.getAll("attachments")??[]) {
+    if (file instanceof File && !file.name) continue;
+    if (!(file instanceof File)) throw fail("请选择有效的实验文档。");
+    try {
+      attachments.push(await parseAttachment(file.name,file));
+    } catch (error) {
+      throw fail(`无法导入「${file.name}」。${error.message}`);
+    }
+  }
+  // Commit the project and parsed documents together, after every file is readable.
+  return records(true,state=>{
+    const project={id:uid(),title,objective:text(data.objective,2000),description:text(data.description,1000),created:now()};
+    state.projects.push(project);
+    for (const doc of attachments) addDocument(state,project.id,doc.name,doc.kind,"",doc.chunks,doc.digest);
+    return project;
+  });
+}
+
 const segmenter=new Intl.Segmenter("zh",{granularity:"word"});
 function terms(text) {
   return new Set(Array.from(segmenter.segment(text.toLowerCase()),part=>part.isWordLike?part.segment:"").filter(Boolean));
@@ -199,20 +231,13 @@ async function route(path,init) {
     return reply({fields,required,dimensions,upload_limit:uploadLimit,...modelConfig()});
   }
   if (root==="models" && method==="POST" && action==="download") return downloadModel(url.searchParams.get("model")??"bge-m3");
-  if (root==="projects" && !id) return reply(await records(write,state=>{
-    if (!write) return state.projects;
-    const title=text(body.title,100);
-    if (title.length<2) throw fail("项目名称至少需要两个字符。");
-    const project={id:uid(),title,objective:text(body.objective,2000),description:text(body.description,1000),created:now()};
-    state.projects.push(project);
-    return project;
-  }));
+  if (root==="projects" && !id) {
+    if (!write) return reply(await records(false,state=>state.projects));
+    if (method==="POST") return reply(await createProject(init.body instanceof FormData?init.body:body),201);
+  }
   if (root==="projects") {
     if (action==="upload" && method==="PUT") {
-      const name=text(url.searchParams.get("name")?.split(/[\\/]/).at(-1),160);
-      const file=init.body;
-      const {kind,chunks}=await parseUpload(name,file);
-      const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await file.arrayBuffer()))).join(",");
+      const {name,kind,chunks,digest}=await parseAttachment(url.searchParams.get("name"),init.body);
       return reply(await records(true,state=>{
         find(state.projects,id);
         return {id:addDocument(state,id,name,kind,"",chunks,digest)};
