@@ -45,17 +45,11 @@ const idAttr = id => `data-id="${esc(id)}"`;
 const auditTime = new Intl.DateTimeFormat("zh-CN", {timeZone:"Asia/Shanghai",dateStyle:"short",timeStyle:"short"});
 
 const hosted = location.protocol==="https:";
-const localBase = "http://127.0.0.1:18767";
-const downloadPage = "https://renee959.github.io/HypothesisLab-downloads/";
-const companionZip = "https://github.com/Renee959/HypothesisLab-downloads/releases/download/v0.2.0/HypothesisLab-Windows-x64-v0.2.0.zip";
-const publicDemo = downloadPage+"demo/";
 const fileTypes = ".pdf,.docx,.txt,.md,.csv,.tsv";
-function localFetch(path, init={}) {
-  const headers=new Headers(init.headers);
-  if (hosted) headers.set("X-HypothesisLab-Client","web");
-  return fetch((hosted?localBase:"")+"/api"+path,{
-    ...init,headers,credentials:"omit",redirect:"error",...(hosted?{targetAddressSpace:"loopback"}:{})
-  });
+const browserWorkspace=hosted?import("./browser-workspace.js"):null;
+async function localFetch(path, init={}) {
+  if (browserWorkspace) return (await browserWorkspace).browserFetch(path,init);
+  return fetch("/api"+path,{...init,credentials:"omit",redirect:"error"});
 }
 async function request(path, init={}) {
   const response = await localFetch(path,init);
@@ -108,11 +102,9 @@ function render() {
   layout();
   const renderPage={dashboard,library,graph,audit,experiments,report};
   if (!state.config) {
-    $("workspace").innerHTML=panel("连接本机服务",`<div class="card-body connection">
-      ${hosted?`<p>解压并启动 Windows 运行器，然后点击「连接本机」。浏览器如请求访问此设备上的应用，请选择允许。</p>`:"<p>正在连接工作台。连接失败时可重试。</p>"}
-      <div class="buttons">${btn("connect","连接本机","primary")}
-        ${hosted?`<a class="btn" href="${companionZip}">下载 Windows 运行器</a><a class="btn" href="${localBase}/">打开本机工作台</a><a class="inline-action" href="${publicDemo}">查看案例演示</a>`:""}
-      </div></div>`);
+    $("workspace").innerHTML=panel("正在打开工作台",`<div class="card-body connection">
+      <p>${hosted?"正在读取浏览器中的项目。":"正在读取项目。"}</p>
+      <div class="buttons">${btn("connect","重新打开","primary")}</div></div>`);
     return;
   }
   $("workspace").innerHTML=state.project?renderPage[state.page]():panel("新建科研项目",projectForm());
@@ -126,18 +118,20 @@ function activeModel() {
 }
 function modelSetup() {
   const config=state.config;
-  if (!config) return `<p>连接本机运行器后即可选择模型。</p>${btn("connect","连接本机","primary")}`;
-  const rows=[{...config.local_models.embedding,label:"向量检索",size:"1.2 GB",role:"embedding"},
+  if (!config) return '<p class="card-body">工作台正在加载。</p>';
+  const rows=[{label:"向量检索",size:"1.2 GB",...config.local_models.embedding,role:"embedding"},
     ...(config.review_models??[config.local_models.review]).map(model=>({...model,role:"review"}))];
   return `<div class="card-body model-body">
-    ${config.ollama_ready?"":`<p class="screen-status">尚未连接 Ollama。<a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">安装 Ollama</a>并启动后刷新状态。</p>`}
+    ${hosted?"<p>规则预审可直接运行。首次使用 Qwen 或 BGE-M3 时，浏览器会获取模型权重。</p>":
+      config.ollama_ready?"":`<p class="screen-status">尚未连接 Ollama。<a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">安装 Ollama</a>并启动后刷新状态。</p>`}
     <label class="model-picker">本次审查使用<select id="review-model">${options(rows.filter(item=>item.role==="review").map(item=>[item.name,`${item.name} · ${item.label??"审查"}`]),activeModel().name)}</select></label>
     <ul class="model-list">${rows.map(model=>`<li><div><strong>${esc(model.name)}</strong>
       <span class="subtle">${esc(model.label??"审查")} ${esc(model.size??"")}</span></div>
-      <span>${model.ready?tag("已下载","green"):btn("model-download","下载到本机","mini",`${idAttr(model.role)} data-model="${esc(model.name)}"`)}</span>
+      <span>${model.ready?tag(hosted?"可以使用":"已下载","green"):model.unavailable?tag("需要 WebGPU"):
+        btn("model-download",hosted?"准备模型":"下载到本机","mini",`${idAttr(model.role)} data-model="${esc(model.name)}"`)}</span>
     </li>`).join("")}</ul>
     <div id="pull-status" role="status" aria-live="polite"></div>
-    <details><summary>终端下载命令</summary><pre>${rows.map(model=>"ollama pull "+esc(model.name)).join("\n")}</pre></details>
+    ${hosted?"":`<details><summary>终端下载命令</summary><pre>${rows.map(model=>"ollama pull "+esc(model.name)).join("\n")}</pre></details>`}
     <div class="buttons">${btn("refresh-model","刷新模型状态")}</div></div>`;
 }
 function fillModelDialog() {
@@ -154,18 +148,17 @@ function openModelDialog() {
 }
 async function connect() {
   const config=await request("/config",{signal:AbortSignal.timeout(8500)});
-  if (hosted && config.workspace_api!==2) throw new Error("请升级本机运行器后重新连接。");
   state.projects=await request("/projects",{signal:AbortSignal.timeout(8500)});
   state.config=config;
   state.fields=config.fields;
   try {state.reviewModel=localStorage.getItem("hypothesislab-review-model");} catch {}
   if (state.projects.length && !state.project) await loadProject(state.projects[0].id);
   if ($("model-dialog").open) fillModelDialog();
-  return "已连接本机工作台。";
+  return "";
 }
 async function downloadLocalModel(role,name) {
-  pullStatus(`Ollama 正在准备 ${name}…`);
-  const query=role==="review"?`?model=${encodeURIComponent(name)}`:"";
+  pullStatus(`正在准备 ${name}…`);
+  const query=role==="review" || hosted?`?model=${encodeURIComponent(name)}`:"";
   const response=await localFetch(`/models/${encodeURIComponent(role)}/download${query}`,{method:"POST"});
   if (!response.ok) {
     const problem=await response.json().catch(()=>({}));
@@ -189,8 +182,10 @@ async function downloadLocalModel(role,name) {
         if(event.total) {
           const mib=bytes=>Math.round(bytes/1048576);
           pullStatus(`正在下载 ${name} · 当前文件 ${mib(event.completed)} / ${mib(event.total)} MiB`);
+        } else if (Number.isFinite(event.percent)) {
+          pullStatus(`正在准备 ${name} · ${event.percent}%`);
         } else if (event.status) {
-          pullStatus(`Ollama 正在处理 ${name}…`);
+          pullStatus(hosted?event.status:`Ollama 正在处理 ${name}…`);
         }
       }
       if(done) break;
@@ -204,9 +199,9 @@ async function downloadLocalModel(role,name) {
   render();
   if ($("model-dialog").open) {
     fillModelDialog();
-    pullStatus(`${name} 已下载。`);
+    pullStatus(`${name} 可以使用。`);
   }
-  return `${name} 已下载。`;
+  return `${name} 可以使用。`;
 }
 function versionBar(extra="") {
   return `<div class="control picker"><label for="version-picker">方案版本</label><select id="version-picker" ${version()?"":"disabled"}>${versionOptions(state.vid)}</select>${extra}</div>`;
@@ -291,10 +286,10 @@ function preflightView(plan) {
   const body=`<div class="card-body"><h3>${check.ready?"可以发起审查":"请先补齐必填字段"}</h3>
     ${check.blocked.length?`<p><strong>待补字段</strong>　${esc(labels(check.blocked))}</p>`:""}
     ${check.warnings.length?`<p><strong>建议补充</strong>　${esc(labels(check.warnings))}</p>`:""}
-    <p class="subtle">审查模型 ${esc(activeModel()?.name)}。启动后将检查当前方案及相关资料。</p>
+    <p class="subtle">${activeModel()?.name==="规则预审"?"规则预审检查方案字段是否缺失。":`审查模型 ${esc(activeModel()?.name)}。启动后将检查当前方案及相关资料。`}</p>
     ${!activeModel()?.ready?"<p>启动前请下载审查模型。</p>":""}
-    ${state.project.documents.length && !state.config.local_models.embedding.ready?"<p>项目已导入资料，请下载 BGE-M3 以检索资料证据。</p>":""}
-    <div class="buttons">${(!activeModel()?.ready || !state.config.local_models.embedding.ready)?btn("model-toggle","设置本地模型"):""} ${btn("run","启动四视角审查","primary",check.ready && activeModel()?.ready && (!state.project.documents.length || state.config.local_models.embedding.ready)?"":"disabled")}
+    ${!hosted && state.project.documents.length && !state.config.local_models.embedding.ready?"<p>项目已导入资料，请下载 BGE-M3 以检索资料证据。</p>":""}
+    <div class="buttons">${(!activeModel()?.ready || (!hosted && !state.config.local_models.embedding.ready))?btn("model-toggle","设置本地模型"):""} ${btn("run","启动四视角审查","primary",check.ready && activeModel()?.ready && (hosted || !state.project.documents.length || state.config.local_models.embedding.ready)?"":"disabled")}
     ${btn("stage","返回方案","",idAttr("plan"))}</div></div>`;
   return body;
 }
@@ -350,9 +345,9 @@ function library() {
   const search=`<form id="search-form" class="search-bar">
     <input name="q" aria-label="查找相关证据" value="${esc(state.searchQuery ?? "")}" required minlength="2" maxlength="1500"
       placeholder="输入研究问题，检索资料证据">
-    <button type="submit" class="btn primary" ${ready?"":"disabled"}>语义检索</button>
+    <button type="submit" class="btn primary" ${hosted||ready?"":"disabled"}>${ready?"语义检索":"关键词检索"}</button>
   </form>
-  ${!ready && !false?`<div class="control"><span class="subtle">检索资料需要 BGE-M3。</span>${btn("model-toggle","设置本地模型","mini")}</div>`:""}
+  ${!ready?`<div class="control"><span class="subtle">${hosted?"准备 BGE-M3 后可使用语义检索。":"检索资料需要 BGE-M3。"}</span>${btn("model-toggle","设置本地模型","mini")}</div>`:""}
   ${state.search?(found.length?`<div class="search-results">${found.map(hit=>`<div class="evidence">
     <small>${esc(hit.name)}（${esc(hit.locator)}）</small><p>${esc(hit.text)}</p><div class="buttons">
     ${hit.url?`<a class="inline-action" href="${esc(hit.url)}" target="_blank" rel="noopener noreferrer">查看来源</a>`:""}
@@ -589,7 +584,7 @@ document.addEventListener("click",event=>{
       if (!state.downloading) pullStatus("已刷新本机模型。");
     },
     run:async()=>{
-      notice("正在检索方案证据，未索引的资料会先生成向量。");
+      notice(hosted?"正在提交审查…":"正在检索方案证据，未索引的资料会先生成向量。");
       const run=await json(`/versions/${state.vid}/runs`,"POST",{request_id:crypto.randomUUID(),model:activeModel().name});
       state.runs=await request(`/versions/${state.vid}/runs`);
       await loadRun(run.id);
@@ -629,7 +624,7 @@ document.addEventListener("click",event=>{
       const {added}=await request(`/projects/${pid}/knowledge`,{method:"POST"});
       state.project=await request("/projects/"+pid);
       state.search=null;
-      return added?`已加入 ${added} 份科研资料，首次检索时会生成向量。`:"内置科研资料已经加入。";
+      return added?`已加入 ${added} 份科研资料。`:"内置科研资料已经加入。";
     },
     "close-document":()=>{state.document=null;},
     document:async()=>{state.document=await request(`/projects/${state.project.id}/documents/${id}`);},
@@ -732,7 +727,7 @@ document.addEventListener("submit",event=>{
     },
     "search-form":async()=>{
       const query=data.q.trim();
-      notice("正在检索资料。首次使用会为当前项目建立向量索引。");
+      notice("正在检索资料…");
       state.search=await json(`/projects/${pid}/search`,"POST",{q:query});
       state.searchQuery=query;
       return `找到 ${state.search.results.length} 个候选片段。`;
@@ -811,4 +806,4 @@ if (matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)").ma
   });
 }
 render();
-if (!hosted) await busy(connect);
+await busy(connect);

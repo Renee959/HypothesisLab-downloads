@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>下载 HypothesisLab</title>
+<title>HypothesisLab 网页工作台</title>
 <style>
 :root { color-scheme: light; --navy:#102a43; --slate:#405773; --blue:#155ac5; --line:#d6e3f0; --ice:#edf5fd; }
 * { box-sizing:border-box }
@@ -33,21 +33,18 @@ footer { padding-block:24px 52px; font-size:14px; color:var(--slate); }
 <main>
 <section class="hero">
 <h1>在自己的电脑上审查实验方案</h1>
-<p>查看方案风险并回查原文依据。下载运行器后，研究资料、项目记录和模型都在当前使用者的电脑上处理。</p>
+<p>创建研究项目、导入资料、检查实验方案，并保存修订和实测结果。项目资料和记录保存在当前浏览器中。</p>
 <a class="download" href="./workspace/">打开网页工作台</a>
-<a class="demo-link" href="https://github.com/Renee959/HypothesisLab-downloads/releases/download/v0.2.0/HypothesisLab-Windows-x64-v0.2.0.zip">下载 Windows 运行器 v0.2.0</a>
 <a class="demo-link" href="./demo/">打开 HiRag-TeleLogs 演示</a>
-<p class="requirements">Windows 10 / 11 x64。工作台连接本机运行器，案例演示可直接打开。</p>
 </section>
 <section class="steps">
 <h2>首次使用</h2>
 <ol>
-<li>完整解压，打开 <strong>HypothesisLab.exe</strong>。在网页中点击「连接本机」。如果浏览器弹出访问本机应用的权限提示，请选择允许。</li>
-<li><a href="https://ollama.com/download/windows">安装并启动本机 Ollama</a>。在右上角的「本地模型」下载需要的模型。BGE-M3 用于资料检索，Qwen 用于方案审查。</li>
-<li>创建自己的科研项目后，录入实验方案或导入研究资料。如需参考方法，打开研究资料库并点击「加入内置科研资料」。</li>
+<li>打开网页工作台，创建科研项目并录入实验方案。可直接导入文档、检索关键词和运行规则预审。</li>
+<li>需要语义检索或模型审查时，在右上角选择 BGE-M3 或 Qwen。浏览器会下载模型权重并在设备上运行。</li>
+<li>在「实验探索与反馈」登记实测结果，在「审计报告」导出 Markdown。</li>
 </ol>
 </section>
-<footer><a href="https://github.com/Renee959/HypothesisLab-downloads/releases/tag/v0.2.0">发布记录与 SHA-256</a></footer>
 </main>
 </body>
 </html>
