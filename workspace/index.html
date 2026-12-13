@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HypothesisLab</title>
+  <link rel="stylesheet" href="./assets/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">跳到工作区</a>
+<div class="shell">
+  <header class="masthead">
+    <div class="project-switcher">
+      <div class="project-selector" id="project-selector"></div>
+      <div id="project-actions"></div>
+    </div>
+    <div id="model-status"></div>
+  </header>
+  <aside class="sidebar">
+    <button type="button" class="brand" data-action="page" data-id="dashboard">
+      <span class="brand-mark" aria-hidden="true"></span>HypothesisLab
+    </button>
+    <nav id="navigation" aria-label="工作台导航"></nav>
+  </aside>
+  <div class="workbench">
+    <div class="mobile-toolbar" id="mobile-toolbar" hidden>
+      <select class="app-select" id="mobile-nav" aria-label="切换页面"></select>
+    </div>
+    <main id="main-content" tabindex="-1">
+      <div class="heading">
+        <h1 id="title" tabindex="-1"></h1>
+        <div class="buttons" id="actions"></div>
+      </div>
+      <div id="notice" class="screen-status" role="status" hidden></div>
+      <div id="workspace" aria-label="实验工作区"></div>
+    </main>
+  </div>
+</div>
+<dialog id="project-dialog" aria-labelledby="project-dialog-title"></dialog>
+<dialog id="model-dialog" aria-labelledby="model-dialog-title"></dialog>
+<script type="module" src="./assets/app.js"></script>
+</body>
+</html>

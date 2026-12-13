@@ -7,49 +7,45 @@
   <meta name="description" content="在浏览器体验 HiRag-TeleLogs 的方案审查、资料管理、证据关系和报告导出。">
   <style>
     :root {
-      color-scheme: light; --ink:#172838; --muted:#455a70; --line:#d9e2ec;
-      --paper:#fff; --rail:#f3f6fa; --teal:#135cae; --active:#e6f0ff;
+      color-scheme: light; --ink:#203146; --muted:#4b6077; --line:#d5dfe9; --rule:#8197ae;
+      --paper:#fff; --rail:#f0f4f8; --surface:#eef3f8; --teal:#24588b; --active:#e1edf8;
       --mono:Consolas,"Cascadia Mono",monospace;
+      --serif:Georgia,"Noto Serif CJK SC","Songti SC","SimSun",serif;
       font:14px/1.55 "Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif;
     }
     * { box-sizing:border-box; }
-    body { margin:0; color:var(--ink); background:#f8fafc; }
+    body { margin:0; color:var(--ink); background:var(--paper); }
     button,select,input,textarea { font:inherit; }
     button { cursor:pointer; }
     button:disabled { cursor:default; }
     button:focus-visible, a:focus-visible, textarea:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid #2769b2; outline-offset:3px; }
     h1,h2,h3,p,dl,dd { margin:0; }
     [hidden] { display:none !important; }
-    .shell { display:grid; grid-template-columns:224px minmax(0,1fr); min-height:100vh; }
-    aside { background:var(--rail); border-right:1px solid var(--line); position:sticky; top:0; height:100vh; display:flex; flex-direction:column; }
-    .brand { display:flex; align-items:center; gap:11px; padding:22px 20px; color:#192e45; font-size:17px; letter-spacing:-.35px; font-weight:750; }
-    .brandmark { position:relative; width:30px; height:30px; background:#16395c; border-radius:7px; }
-    .brandmark::before,.brandmark::after { content:""; position:absolute; width:12px; height:12px; border:1.5px solid #a4c8f6; }
-    .brandmark::before { top:6px; left:6px; }
-    .brandmark::after { top:11px; left:11px; border-color:#fff; }
-    .rail-title { color:var(--muted); padding:19px 16px 8px; font-size:12px; }
-    .project { margin:0 12px; padding:10px 9px; display:flex; gap:9px; align-items:center; border:1px solid #dce6e8; border-radius:7px; background:white; }
-    .project .badge-icon { font:bold 10px var(--mono); background:#e2edf9; color:#265989; width:29px; height:29px; display:grid; place-items:center; border-radius:5px; flex:none; }
-    .project strong { display:block; font-size:12px; }
-    .project small { color:var(--muted); font-size:11px; }
-    nav { padding:0 12px; display:grid; gap:3px; }
-    .nav-item { display:flex; align-items:center; gap:10px; border:0; width:100%; border-radius:5px; background:transparent; text-align:left; padding:9px 11px; color:var(--ink); }
-    .nav-item:hover { background:#eaf0f1; }
-    .nav-item[aria-current="page"] { background:var(--active); color:#15569d; font-weight:700; }
+    .shell { display:grid; grid-template-columns:196px minmax(0,1fr); min-height:100vh; }
+    aside { background:var(--rail); border-right:1px solid var(--line); position:sticky; top:0; height:100vh; overflow-y:auto; display:flex; flex-direction:column; }
+    .brand { display:flex; align-items:center; gap:11px; min-height:64px; padding:12px 15px; color:var(--ink); font:700 17px/1.2 Georgia,serif; }
+    .brandmark { position:relative; width:24px; height:24px; background:transparent; border:1px solid var(--rule); border-radius:2px; flex:none; }
+    .brandmark::before,.brandmark::after { content:""; position:absolute; width:9px; height:9px; border:1px solid var(--teal); }
+    .brandmark::before { top:4px; left:4px; }
+    .brandmark::after { top:8px; left:8px; background:#f7faff; }
+    #side-nav { padding:13px 11px; display:grid; gap:3px; }
+    .nav-item { display:flex; align-items:center; gap:9px; border:1px solid transparent; width:100%; border-radius:3px; background:transparent; text-align:left; padding:9px 11px; color:var(--ink); }
+    .nav-item:hover { background:#e8eff6; }
+    .nav-item[aria-current="page"] { background:var(--active); border-color:#c7d9ea; color:var(--teal); font-weight:650; }
     .nav-item:disabled { color:#65757b; }
     .rail-foot { margin-top:auto; padding:15px 16px; border-top:1px solid var(--line); font-size:12px; color:var(--muted); }
-    .rail-foot b { color:var(--ink); display:block; margin-bottom:3px; }
-    .topline { min-height:62px; background:white; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 29px; color:var(--muted); font-size:13px; }
+    .topline { min-height:64px; background:var(--rail); border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 29px; color:var(--muted); font-size:13px; }
     .topline strong { color:var(--ink); font-weight:600; }
-    main { max-width:1430px; padding:27px 30px 44px; margin:auto; }
-    .heading { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; margin-bottom:20px; }
-    .meta { display:flex; gap:9px; align-items:center; margin-bottom:8px; }
+    main { max-width:1320px; padding:35px 38px 56px; margin:auto; }
+    .heading { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:27px; }
+    .meta { display:flex; gap:9px; align-items:center; margin-top:6px; }
     .code { font-family:var(--mono); color:#415960; font-size:12px; }
-    h1 { font-size:clamp(25px,3vw,34px); font-weight:750; line-height:1.3; letter-spacing:-.035em; }
-    .heading p { color:var(--muted); margin-top:7px; }
+    h1 { font-size:30px; font-weight:650; line-height:1.3; letter-spacing:-.035em; }
+    .heading p { color:var(--muted); margin-top:6px; }
+    .heading p:empty { display:none; }
     .buttons { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-    .btn { min-height:36px; padding:7px 12px; border:1px solid #cbd8dc; border-radius:6px; background:white; color:var(--ink); font-weight:650; white-space:nowrap; }
-    .btn:hover { background:#f0f5f5; }
+    .btn { min-height:36px; padding:7px 12px; border:1px solid #aebfd0; border-radius:3px; background:white; color:var(--ink); font-weight:650; white-space:nowrap; }
+    .btn:hover { background:var(--surface); }
     .primary { background:var(--teal); border-color:var(--teal); color:white; }
     .primary:hover { background:#0c4789; }
     .btn:disabled { color:#566c75; border-color:#d7e1e4; background:#eef3f4; }
@@ -64,35 +60,34 @@
     .tab[aria-current="page"] { border-color:var(--teal); color:var(--teal); }
     .tab:disabled { color:#667981; }
     .number { display:inline-block; font:11px var(--mono); background:#eaf0f1; padding:2px 5px; border-radius:4px; margin-left:5px; }
-    .concept { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); margin-bottom:18px; border:1px solid #ccdaea; border-radius:9px; overflow:hidden; background:#edf4ff; }
-    .hypothesis { padding:21px 23px; }
-    .hypothesis h2 { font-size:12px; color:#1c5392; margin-bottom:8px; }
-    .hypothesis p { font-size:19px; font-weight:700; line-height:1.55; max-width:33ch; }
+    .hypothesis { padding:16px; }
+    .hypothesis h2 { margin-bottom:8px; }
+    .hypothesis p { font:600 19px/1.65 var(--serif); max-width:48ch; }
     .hypothesis small { display:block; margin-top:9px; color:#40536e; }
-    .comparison { padding:15px 19px; background:#173753; color:#eef5fe; display:grid; align-content:center; gap:6px; }
-    .comparison .compare-title { color:#c4daf6; margin-bottom:3px; font-size:12px; }
+    .comparison { padding:15px 19px; background:var(--surface); color:var(--ink); display:grid; align-content:center; gap:6px; }
+    .comparison .compare-title { color:var(--muted); margin-bottom:3px; font-size:12px; }
     .path { display:grid; grid-template-columns:47px minmax(0,1fr); gap:10px; align-items:center; font-size:12px; }
-    .branch-label { color:#c9dcf3; }
+    .branch-label { color:var(--muted); }
     .path > div { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
-    .node { padding:2px 6px; border:1px solid #768faa; border-radius:3px; white-space:nowrap; }
-    .node.changed { background:#c1dbff; color:#142f50; border-color:#c1dbff; }
-    .path .plus { color:#a9c5e8; }
+    .node { padding:2px 6px; border:1px solid #aebfd0; border-radius:3px; white-space:nowrap; }
+    .node.changed { background:#dbe8f5; color:var(--teal); border-color:#b9cde2; }
+    .path .plus { color:var(--muted); }
     .layout { display:grid; grid-template-columns:minmax(0,1fr) 264px; gap:18px; align-items:start; }
-    .panel { background:white; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
-    .panel-head { padding:13px 16px; min-height:52px; display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); }
+    .panel { min-width:0; background:var(--paper); border-block:1px solid var(--line); }
+    .panel-head { padding:11px 14px; min-height:46px; display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); }
     h2 { font-size:16px; letter-spacing:-.015em; }
     h3 { font-size:14px; }
     .subtle { color:var(--muted); font-size:12px; }
     .table-scroll { overflow:auto; }
     table { border-collapse:collapse; width:100%; }
     th { text-align:left; background:#f1f5fa; color:#3d535d; font-size:12px; padding:9px 14px; white-space:nowrap; font-weight:650; }
+    tbody tr:hover { background:#f5f8fb; }
     td { border-top:1px solid #e7edef; padding:11px 14px; vertical-align:middle; }
     .settings td:first-child { color:#465b64; white-space:nowrap; width:116px; }
     .settings td:last-child { overflow-wrap:anywhere; }
     .review-track { padding:2px 16px; list-style:none; margin:0; }
     .review-track li { padding:10px 0; display:flex; align-items:center; gap:9px; color:#2f454e; }
     .review-track li + li { border-top:1px solid #edf1f2; }
-    .track-icon { width:22px; height:22px; display:grid; place-items:center; flex:none; background:#e9f1fc; border-radius:5px; color:#235f9f; font:600 12px var(--mono); }
     .review-track li small { margin-left:auto; white-space:nowrap; color:#52726e; }
     .panel-note { border-top:1px solid var(--line); padding:11px 15px; font-size:12px; color:#51676e; }
     .control { padding:13px 15px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; border-bottom:1px solid var(--line); }
@@ -101,7 +96,7 @@
     .report-note { margin:0 0 14px; padding:10px 12px; background:#edf6f2; border:1px solid #d7e9e2; border-radius:6px; color:#214d47; }
     .report-summary { display:flex; gap:18px; flex-wrap:wrap; align-items:center; padding:11px 15px; border-bottom:1px solid var(--line); font-size:13px; }
     .report-summary b { font:700 18px var(--mono); color:#1e3958; margin-right:4px; }
-    .risk-table { min-width:625px; }
+    .risk-table { min-width:500px; }
     .risk-table tr[data-selected] { background:#eaf3fe; }
     .risk-name { text-align:left; border:0; padding:1px 0; color:#145da8; background:none; font-weight:700; text-decoration:underline; text-underline-offset:3px; }
     .risk-layout { display:grid; grid-template-columns:minmax(0,1fr) 339px; gap:16px; align-items:start; }
@@ -110,7 +105,7 @@
     .detail dl { display:grid; gap:4px; }
     .detail dt { color:#4e626a; font-size:12px; font-weight:700; margin-top:7px; }
     .detail dd { overflow-wrap:anywhere; margin-bottom:4px; }
-    .evidence { padding:9px 10px; border-left:3px solid #6ca3e0; background:#edf4ff; }
+    .evidence { padding:9px 11px; border-left:2px solid var(--rule); background:#f4f7fa; overflow-wrap:anywhere; }
     .detail .buttons { margin-top:12px; }
     .form { padding:16px; display:grid; grid-template-columns:1fr 1fr; gap:13px 16px; }
     .form label,.decision-form label { display:grid; gap:5px; font-weight:650; }
@@ -125,15 +120,10 @@
     .diff-table td { vertical-align:top; }
     .decision-form { margin-top:12px; display:grid; gap:8px; }
     .screen-status { min-height:1.7em; margin-top:12px; color:#335271; font-size:12px; }
-    .dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#256aa6; margin-right:6px; }
     .app-select { display:none; min-width:0; max-width:46vw; margin-left:auto; }
     .top-crumb { display:flex; align-items:center; flex-wrap:wrap; column-gap:6px; }
-    .section-body { display:grid; gap:16px; }
-    .summary-strip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
-    .summary-cell { padding:15px 17px; }
-    .summary-cell + .summary-cell { border-left:1px solid var(--line); }
-    .summary-cell strong { display:block; color:#1b3e65; font:700 23px var(--mono); margin-top:5px; }
-    .intro-band { padding:15px 17px; border:1px solid #d0def0; border-radius:8px; background:#edf4ff; }
+    .section-body { display:grid; gap:24px; }
+    .intro-band { padding:14px 0; border-block:1px solid var(--rule); }
     .intro-band p { margin-top:4px; color:#2e4d70; }
     .stack { display:grid; gap:12px; }
     .app-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(270px,320px); gap:16px; align-items:start; }
@@ -170,9 +160,6 @@
     .report-print .card-body li { margin:4px 0; }
     @media (max-width:1040px) { .app-layout { grid-template-columns:minmax(0,1fr); } }
     @media (max-width:750px) {
-      .summary-strip { grid-template-columns:1fr 1fr; }
-      .summary-cell:nth-child(3) { border-left:0; }
-      .summary-cell:nth-child(n+3) { border-top:1px solid var(--line); }
       .graph-row { grid-template-columns:minmax(0,1fr) 25px minmax(0,1fr) 25px minmax(0,1fr); gap:2px; }
       .graph-node { padding:6px; min-height:67px; font-size:12px; }
       .graph-edge { font-size:0; }
@@ -186,106 +173,53 @@
     @media (max-width:1160px) { .risk-layout { grid-template-columns:1fr; } }
     @media (max-width:945px) { .shell { grid-template-columns:185px minmax(0,1fr); } .brand { padding-left:14px; } main { padding:22px 19px 32px; } .layout { grid-template-columns:1fr; } .review-track { display:grid; grid-template-columns:1fr 1fr; column-gap:15px; } .review-track li + li { border-top:none; } }
     @media (max-width:690px) {
-      .shell { display:block; } aside { position:static; height:auto; border-right:0; border-bottom:1px solid var(--line); } .brand { padding:10px 15px; } .rail-title,.project,aside nav,.rail-foot { display:none; }
+      .shell { display:block; } aside { position:static; height:auto; border-right:0; border-bottom:1px solid var(--line); } .brand { padding:10px 15px; } #side-nav,.rail-foot { display:none; }
       .topline { min-height:42px; padding:7px 14px; } main { padding:17px 13px 29px; }
       .topline > .tag { display:none; } .app-select { display:block; }
-      .heading { align-items:flex-start; flex-direction:column; } .concept { grid-template-columns:1fr; } .tabs { gap:17px; }
+      .heading { align-items:flex-start; flex-direction:column; } .tabs { gap:17px; }
       .hypothesis { padding:15px; } .form { grid-template-columns:1fr; } .review-track { display:block; } .review-track li + li { border-top:1px solid #edf1f2; }
     }
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; } }
 
-    .flow-strip { display:flex; gap:7px; flex-wrap:wrap; padding:13px 16px; align-items:center; }
-    .flow-strip span { padding:3px 7px; background:#f1f5f5; border-radius:4px; }
-    .flow-strip span.current { color:#195a9a; background:#e3efff; font-weight:700; }
-    .flow-strip i { color:#59706d; font-style:normal; }
     .decision-form textarea { width:100%; }
     .guide-line { color:var(--muted); font-size:12px; }
     .report-print button { margin-right:4px; }
-    @media screen {
-      :root {
-        --ink: #172c43;
-        --muted: #425b77;
-        --line: rgb(75 112 154 / 17%);
-        --paper: rgb(255 255 255 / 70%);
-        --rail: rgb(246 250 255 / 64%);
-        --teal: #185eaf;
-        --active: rgb(81 143 226 / 16%);
-        --blue-tint: rgb(83 140 216 / 9%);
-      }
 
-      body {
-        background-color: #f2f6fc;
-        background-image:
-          radial-gradient(ellipse 66rem 37rem at 19% 0, rgb(147 185 242 / 26%), transparent 90%),
-          radial-gradient(ellipse 52rem 29rem at 96% 14rem, rgb(183 205 245 / 22%), transparent 93%);
-        background-repeat: no-repeat;
-      }
-
-      aside,
-      .topline {
-        background: var(--rail);
-        backdrop-filter: blur(12px);
-      }
-
-      .topline { background: rgb(255 255 255 / 51%); }
-      .brandmark { background: #214e80; }
-      .project { background: rgb(255 255 255 / 55%); border-color: var(--line); }
-      .project .badge-icon, .track-icon, .number { background: var(--blue-tint); }
-      .nav-item:hover { background: var(--blue-tint); }
-      .nav-item[aria-current="page"] {
-        box-shadow: inset 0 0 0 1px rgb(83 140 216 / 14%);
-        color: #154d8b;
-      }
-
-      .concept {
-        margin-bottom: 12px;
-        background: linear-gradient(108deg, rgb(255 255 255 / 69%), rgb(235 244 255 / 48%));
-        border-color: rgb(77 120 173 / 19%);
-        box-shadow: inset 0 1px rgb(255 255 255 / 82%);
-      }
-
-      .comparison {
-        background: rgb(89 144 218 / 11%);
-        border-left: 1px solid rgb(255 255 255 / 68%);
-        color: #25466e;
-      }
-
-      .comparison .compare-title, .branch-label, .path .plus { color: #425d7e; }
-      .node { background: rgb(255 255 255 / 53%); border-color: rgb(73 116 169 / 25%); }
-      .node.changed { background: rgb(87 151 233 / 23%); border-color: rgb(50 113 192 / 30%); }
-      .intro-band { background: rgb(223 237 255 / 49%); border-color: var(--line); }
-
-      .panel {
-        background: var(--paper);
-        box-shadow: inset 0 1px rgb(255 255 255 / 75%), 0 1px 2px rgb(42 75 116 / 4%);
-      }
-
-      th { background: var(--blue-tint); color: #344f6c; }
-      td { border-top-color: rgb(75 112 154 / 11%); }
-      .selected-row, .risk-table tr[data-selected], .evidence { background: var(--active); }
-      .flow-strip span { background: var(--blue-tint); }
-      .flow-strip span.current { background: var(--active); }
-      .flow-strip i { color: var(--muted); }
-      .graph-node { background: var(--blue-tint); border-color: var(--line); }
-      .graph-node.evidence-node, .graph-node.source-node {
-        background: rgb(255 255 255 / 55%);
-        border-color: var(--line);
-      }
-
-      .btn:not(.primary), select, input, textarea {
-        background: rgb(255 255 255 / 65%);
-        border-color: rgb(75 112 154 / 28%);
-      }
-      .btn:not(.primary):hover { background: rgb(255 255 255 / 92%); }
-      .btn:disabled { background: rgb(167 187 212 / 17%); border-color: var(--line); }
-      .btn:disabled:hover { background: rgb(167 187 212 / 17%); }
+    ::selection { background:#dceafb; color:var(--ink); }
+    .nav-icon { width:17px; height:17px; flex:none; fill:none; stroke:currentColor; stroke-width:1.35; stroke-linecap:round; stroke-linejoin:round; }
+    .lab-overview { display:grid; grid-template-columns:minmax(0,1fr) minmax(230px,28%); gap:32px; align-items:start; }
+    .protocol,.lab-register { border-top:2px solid var(--rule); min-width:0; }
+    .lab-section-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
+    .record-id { color:var(--muted); font:12px/1.5 var(--mono); white-space:nowrap; }
+    .protocol-fields > div { display:grid; grid-template-columns:102px minmax(0,1fr); gap:15px; padding:11px 0; border-bottom:1px solid var(--line); }
+    .protocol-fields dt,.register-list dt { color:var(--muted); font-size:13px; }
+    .protocol-fields dd { overflow-wrap:anywhere; max-width:56ch; }
+    .protocol-fields .research-question { display:block; padding:14px 0 17px; }
+    .research-question dt { margin-bottom:5px; }
+    .research-question dd { font:600 21px/1.65 var(--serif); text-wrap:pretty; }
+    .register-list { font-variant-numeric:tabular-nums; }
+    .register-list > div { display:flex; justify-content:space-between; gap:10px; border-bottom:1px solid var(--line); padding:9px 0; }
+    .lab-register .guide-line { margin-top:11px; }
+    .risk-register .panel-head,.risk-register .empty { padding-inline:0; }
+    .report-print .card-body li + li { padding-top:12px; margin-top:12px; border-top:1px solid var(--line); }
+    @media (max-width:880px) {
+      .lab-overview { grid-template-columns:minmax(0,1fr); gap:24px; }
     }
-
-    @media screen and (max-width: 690px) {
-      .comparison {
-        border-left: 0;
-        border-top: 1px solid rgb(255 255 255 / 68%);
-      }
+    @media (max-width:690px) {
+      h1 { font-size:24px; }
+      .heading { margin-bottom:18px; }
+      .top-crumb { min-width:0; overflow-wrap:anywhere; }
+      .app-select { flex:none; }
+      .protocol-fields > div { grid-template-columns:88px minmax(0,1fr); gap:10px; }
+      .research-question dd { font-size:19px; }
+      .btn { min-height:36px; }
+    }
+    @media (max-width:540px) {
+      .graph-row { grid-template-columns:minmax(0,1fr); gap:4px; padding:9px 0; border-bottom:1px solid var(--line); }
+      .graph-row.graph-labels { display:none; }
+      .graph-node { min-height:40px; }
+      .graph-edge { box-shadow:none; padding:0 8px; text-align:left; font-size:12px; }
+      .graph-edge::after,.graph-edge.reverse::after { content:none; }
     }
   </style>
 </head>
@@ -293,19 +227,16 @@
 <div class="shell">
   <aside>
     <div class="brand"><span class="brandmark" aria-hidden="true"></span>HypothesisLab</div>
-    <div class="rail-title">当前实验</div>
-    <div class="project"><span class="badge-icon" aria-hidden="true">5G</span><div><strong>HiRag-TeleLogs</strong><small>5G 路测根因分析</small></div></div>
-    <div class="rail-title">工作台</div>
     <nav id="side-nav" aria-label="工作台导航"></nav>
-    <div class="rail-foot"><b><span class="dot"></span>交互演示</b>审查使用预设规则。导入和操作仅保留在当前页面。</div>
+    <div class="rail-foot">导入的资料和处理记录保留在当前页面会话。</div>
   </aside>
   <div>
-    <header class="topline"><div class="top-crumb">实验方案压力测试 <span aria-hidden="true">/</span> <strong>HiRag-TeleLogs</strong></div><span class="tag">浏览器演示</span><select class="app-select" id="mobile-nav" aria-label="切换页面"></select></header>
+    <header class="topline"><div class="top-crumb">研究项目 <span aria-hidden="true">/</span> <strong>HiRag-TeleLogs</strong></div><span class="tag">浏览器演示</span><select class="app-select" id="mobile-nav" aria-label="切换页面"></select></header>
     <main id="main">
       <div class="heading">
         <div>
-          <div class="meta" id="page-meta"></div>
           <h1 id="page-title" tabindex="-1">项目概览</h1>
+          <div class="meta" id="page-meta" hidden></div>
           <p id="page-description"></p>
         </div>
         <div class="buttons" id="actions"></div>
@@ -352,12 +283,12 @@
   ];
 
   const sections = {
-    dashboard:["项目概览","▦","在评测开跑前检查设计风险，并把处理决定写进方案版本。"],
-    library:["研究资料库","▤","管理方案审查用到的协议、文献和本地文件。"],
-    graph:["证据关系图","◇","查看方案字段如何支撑风险判断，以及下一步如何验证。"],
-    auditor:["AI 审查","≋","录入当前方案，经信息预检后从四个专业视角审查。"],
-    explorer:["实验探索","≡","对照计划中的实验组和控制条件，查看版本变更。"],
-    audit:["审计报告","↧","汇总风险、判断依据、人工决定和版本差异。"]
+    dashboard:["项目概览",'<rect x="3" y="3" width="14" height="14" rx="1"/><path d="M3 8h14m-9 0v9"/>',"在评测开跑前检查设计风险，并把处理决定写进方案版本。"],
+    library:["研究资料库",'<path d="M3 4h4v12H3zm4 0h4v12H7zm5 1 3-1 3 11-3 1z"/>',"管理方案审查用到的协议、文献和本地文件。"],
+    graph:["证据关系图",'<circle cx="5" cy="10" r="2"/><circle cx="15" cy="5" r="2"/><circle cx="15" cy="15" r="2"/><path d="m7 9 6-3m-6 5 6 3"/>',"查看方案字段如何支撑风险判断，以及下一步如何验证。"],
+    auditor:["AI 审查",'<path d="M12 3H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7Zm0 0v4h4M7 12l2 2 4-4"/>',"录入当前方案，经信息预检后从四个专业视角审查。"],
+    explorer:["实验探索",'<path d="M7 3h6M8 3v5l-4.3 7a1.3 1.3 0 0 0 1.1 2h10.4a1.3 1.3 0 0 0 1.1-2L12 8V3M6 12h8"/>',"对照计划中的实验组和控制条件，查看版本变更。"],
+    audit:["审计报告",'<path d="M12 3H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7Zm0 0v4h4M7 10h6m-6 3h6"/>',"汇总风险、判断依据、人工决定和版本差异。"]
   };
   const tabs={plan:"方案录入",precheck:"信息预检",review:"四视角审查"};
   const sourceMap={"R-01":"protocol","R-02":"dataset","R-03":"metrics","R-04":"protocol"};
@@ -393,26 +324,42 @@
   const status=message=>{by("status").textContent=message;};
 
   function renderNav() {
-    by("side-nav").innerHTML=Object.entries(sections).map(([id,[name,icon]])=>`<button type="button" class="nav-item" data-section="${id}" ${state.section===id?'aria-current="page"':""}><span class="track-icon" aria-hidden="true">${icon}</span>${name}</button>`).join("");
+    by("side-nav").innerHTML=Object.entries(sections).map(([id,[name,icon]])=>`<button type="button" class="nav-item" data-section="${id}" ${state.section===id?'aria-current="page"':""}><svg class="nav-icon" viewBox="0 0 20 20" aria-hidden="true">${icon}</svg>${name}</button>`).join("");
     by("mobile-nav").innerHTML=Object.entries(sections).map(([id,[name]])=>`<option value="${id}" ${state.section===id?"selected":""}>${name}</option>`).join("");
     by("tab-nav").hidden=state.section!=="auditor";
     by("tab-nav").innerHTML=Object.entries(tabs).map(([id,name])=>`<button class="tab" type="button" data-section="auditor" data-view="${id}" ${state.view===id?'aria-current="page"':""} ${id==="review"&&!state.report&&!state.busy?"disabled":""}>${name}</button>`).join("");
   }
   function renderDashboard() {
-    const steps=["录入方案","信息预检","多维审查","人工处理","生成修订"];
-    const active=state.draft?4:state.report?3:state.busy?2:state.view==="precheck"?1:0;
+    const riskRows=pending();
+    const lastDraft=state.draft;
     return `<div class="section-body">
-      <section class="concept"><div class="hypothesis"><h2>当前待运行的实验</h2><p>${escape(state.plan.hypothesis)}</p><small>HiRag-TeleLogs · 5G 低吞吐根因诊断评测</small></div>
-      <div class="comparison"><div class="compare-title">这次审查要回答的问题</div><strong>${escape(state.plan.question)}</strong><span>审查使用本地规则，风险对应模拟草案。</span></div></section>
-      <section class="panel"><div class="panel-head"><h2>实验前审查进度</h2><span class="code">当前方案 v${state.version}</span></div>
-        <div class="flow-strip">${steps.map((x,i)=>`${i?'<i aria-hidden="true">›</i>':""}<span class="${i===active?"current":""}">${i+1}. ${x}</span>`).join("")}</div></section>
-      <section class="panel summary-strip" aria-label="项目统计">
-        ${[["已完成审查视角",state.done+" / 4"],["已识别风险",state.report?.length??0],["待处理风险",pending().length],["已保存方案",1+state.history.length]]
-        .map(([label,n])=>`<div class="summary-cell"><span class="subtle">${label}</span><strong>${n}</strong></div>`).join("")}</section>
-      <section class="panel"><div class="panel-head"><h2>待处理风险</h2>${route("auditor","打开审查",state.report?"review":"plan")}</div>
-        ${pending().length?`<div class="table-scroll"><table class="risk-table"><thead><tr><th>问题</th><th>等级</th><th>处理状态</th></tr></thead>
-        <tbody>${pending().map(r=>`<tr><td><button class="risk-name" type="button" data-risk="${r.id}">${escape(r.title)}</button></td><td>${tag(r.level,riskTone(r.level))}</td><td>${tag(r.status)}</td></tr>`).join("")}</tbody></table></div>`:
-        `<p class="empty">${state.report?"当前没有待处理风险。":"预检现有方案后，运行四视角审查。发现的风险会显示在这里。"}</p>`}</section></div>`;
+      <div class="lab-overview">
+        <section class="protocol">
+          <div class="lab-section-head"><h2>实验方案</h2><span class="record-id">v${state.version}</span></div>
+          <dl class="protocol-fields">
+            <div class="research-question"><dt>研究问题</dt><dd>${escape(state.plan.question)}</dd></div>
+            <div><dt>研究假设</dt><dd>${escape(state.plan.hypothesis)}</dd></div>
+            <div><dt>数据分区</dt><dd>${escape(state.plan.dataset)}</dd></div>
+            <div><dt>基线与实验组</dt><dd>${escape(read("comparison"))}</dd></div>
+            <div><dt>主指标</dt><dd>${escape(read("metrics"))}</dd></div>
+          </dl>
+        </section>
+        <section class="lab-register">
+          <div class="lab-section-head"><h2>审查记录</h2><span class="subtle">${agentState()}</span></div>
+          <dl class="register-list">
+            <div><dt>已检查视角</dt><dd>${state.done} / ${reviewers.length}</dd></div>
+            <div><dt>识别风险</dt><dd>${state.report?.length ?? "—"}</dd></div>
+            <div><dt>待处理</dt><dd>${state.report ? riskRows.length : "—"}</dd></div>
+            <div><dt>方案版本</dt><dd>${1+state.history.length}</dd></div>
+          </dl>
+          <p class="guide-line">依据当前草案运行预设审查规则。</p>
+        </section>
+      </div>
+      <section class="panel risk-register"><div class="panel-head"><h2>待处理风险</h2>${riskRows.length ? route("auditor","打开审查","review") : ""}</div>
+        ${riskRows.length?`<div class="table-scroll"><table class="risk-table"><thead><tr><th scope="col">问题</th><th scope="col">等级</th><th scope="col">处理状态</th></tr></thead>
+        <tbody>${riskRows.map(r=>`<tr><td><button class="risk-name" type="button" data-risk="${r.id}">${escape(r.title)}</button></td><td>${tag(r.level,riskTone(r.level))}</td><td>${tag(r.status)}</td></tr>`).join("")}</tbody></table></div>`:
+        `<p class="empty">${state.report?"当前没有待处理风险。":state.busy?"正在审查当前方案。":"完成信息预检并启动审查后，这里会列出待处理风险。"}`+(lastDraft?` · 已保存修订 v${lastDraft.version}`:"")+`</p>`}</section>
+    </div>`;
   }
 
   function renderLibrary() {
@@ -483,7 +430,7 @@
           ${["question","dataset","split","comparison","metrics","training","constraints"].map(field => `<tr><td>${fields[field]}</td><td>${escape(read(field) || "待补充")}</td></tr>`).join("")}
         </tbody></table></div></section>
        <section class="panel"><div class="panel-head"><h2>审查视角</h2><span class="code">4 项</span></div>
-        <ul class="review-track">${reviewers.map((name,i)=>`<li><span class="track-icon" aria-hidden="true">${["◇","⌗","≋","↻"][i]}</span>${name}<small>${state.report?"已检查":"待审查"}</small></li>`).join("")}</ul>
+        <ul class="review-track">${reviewers.map(name=>`<li>${name}<small>${state.report?"已检查":"待审查"}</small></li>`).join("")}</ul>
         <p class="panel-note">本地规则演示四个审查角色的输出。审查依据为当前草案。</p>
        </section></div>`;
   }
@@ -636,7 +583,7 @@
   function render(message="") {
     const [title,,summary]=sections[state.section];
     by("page-title").textContent=title;
-    by("page-description").textContent=summary;
+    by("page-description").textContent=state.section==="dashboard" ? "" : summary;
     by("page-meta").hidden=state.section!=="auditor";
     by("page-meta").innerHTML=`<span class="code">EXP-001 / v${state.version}</span>${tag(agentState(),"green")}`;
     renderNav();
