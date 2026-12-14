@@ -29,13 +29,17 @@ async function loadChat(name, progress) {
   if (!tier) throw new Error("请选择支持的浏览器审查模型。");
   if (!navigator.gpu) throw new Error("当前浏览器没有可用的 WebGPU。可使用规则预审，或在新版 Chrome / Edge 中启用硬件加速。");
   if (loaded===name && engine) return engine;
-  const {CreateMLCEngine}=await import("https://esm.run/@mlc-ai/web-llm@0.2.79");
+  const adapter=await navigator.gpu.requestAdapter();
+  if (!adapter) throw new Error("未检测到可用的图形设备，请改用规则预审。");
+  const precision=adapter.features.has("shader-f16")?"q4f16_1":"q4f32_1";
+  const {CreateMLCEngine}=await import("https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.79/+esm");
   if (engine) {
+    prepared.delete(loaded);
     await engine.unload();
     engine=undefined;
     loaded=undefined;
   }
-  const id=`Qwen2.5-${tier[2]}-Instruct-q4f16_1-MLC`;
+  const id=`Qwen2.5-${tier[2]}-Instruct-${precision}-MLC`;
   engine=await CreateMLCEngine(id,{initProgressCallback:report=>progress({percent:Math.round(report.progress*100)})});
   loaded=name;
   prepared.add(name);
@@ -65,8 +69,8 @@ export function downloadModel(name) {
         await withModel(()=>name===embedding?loadEmbedding(send):loadChat(name,send));
         send({done:true});
       } catch (error) {
-        send({error:!navigator.gpu && name!==embedding?error.message:
-          "模型准备失败。请检查模型站点连接、浏览器存储空间及硬件支持，然后重试。"});
+        send({error:(!navigator.gpu && name!==embedding)||error.message?.includes("图形设备")?error.message:
+          "模型准备失败。请检查 Hugging Face 和 jsDelivr 连接、存储及显存。可继续使用规则预审与关键词检索。"});
       } finally {
         controller.close();
       }

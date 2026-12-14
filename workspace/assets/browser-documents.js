@@ -20,8 +20,8 @@ export function makeChunks(sections) {
 
 async function pdfSections(bytes) {
   const base="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/";
-  const pdfjs=await import(base+"build/pdf.mjs");
-  pdfjs.GlobalWorkerOptions.workerSrc=base+"build/pdf.worker.mjs";
+  const pdfjs=await import("./pdf.js");
+  pdfjs.GlobalWorkerOptions.workerSrc=new URL("./pdf.worker.js",import.meta.url).href;
   const pdf=await pdfjs.getDocument({
     data:bytes,isEvalSupported:false,disableFontFace:true,
     cMapUrl:base+"cmaps/",cMapPacked:true,standardFontDataUrl:base+"standard_fonts/",
@@ -41,7 +41,7 @@ async function pdfSections(bytes) {
 }
 
 async function docxSections(bytes) {
-  const {unzipSync,strFromU8}=await import("https://cdn.jsdelivr.net/npm/fflate@0.8.2/+esm");
+  const {unzipSync,strFromU8}=await import("./fflate.js");
   const archive=unzipSync(bytes,{filter:file=>file.name==="word/document.xml" && file.originalSize<=4*1024*1024});
   if (!archive["word/document.xml"]) throw new Error("DOCX 正文缺失或解压后过大。");
   const xml=new DOMParser().parseFromString(strFromU8(archive["word/document.xml"]),"application/xml");

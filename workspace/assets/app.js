@@ -44,9 +44,9 @@ const versionOptions = active => options(state.project.versions.map(v=>[v.id,`v$
 const idAttr = id => `data-id="${esc(id)}"`;
 const auditTime = new Intl.DateTimeFormat("zh-CN", {timeZone:"Asia/Shanghai",dateStyle:"short",timeStyle:"short"});
 
-const hosted = location.protocol==="https:";
+const hosted = location.protocol==="https:" || location.pathname.includes("/workspace/");
 const fileTypes = ".pdf,.docx,.txt,.md,.csv,.tsv";
-const browserWorkspace=hosted?import("./browser-workspace.js?v=browser-2"):null;
+const browserWorkspace=hosted?import("./browser-workspace.js?v=web3"):null;
 async function localFetch(path, init={}) {
   if (browserWorkspace) return (await browserWorkspace).browserFetch(path,init);
   return fetch("/api"+path,{...init,credentials:"omit",redirect:"error"});
@@ -73,7 +73,7 @@ function notice(text, error=false) {
 function updateModelButton() {
   const ready=activeModel()?.ready;
   const dot=`<span class="model-dot ${ready?"ready":""}" aria-hidden="true"></span>`;
-  $("model-status").innerHTML=btn("model-toggle",dot+(ready?esc(activeModel().name):"本地模型")+'<span class="chevron" aria-hidden="true"></span>',"model-button",'aria-haspopup="dialog" aria-controls="model-dialog"');
+  $("model-status").innerHTML=btn("model-toggle",dot+(ready?esc(activeModel().name):activeModel()?"模型待准备":"本地模型")+'<span class="chevron" aria-hidden="true"></span>',"model-button",'aria-haspopup="dialog" aria-controls="model-dialog"');
 }
 function layout() {
   const title=state.project?.title ?? "";
@@ -92,11 +92,11 @@ function layout() {
 function projectForm(dialog=false) {
   return `<form id="project-form" class="form project-form">
     <label class="wide">项目名称<input name="title" minlength="2" maxlength="100" placeholder="例如：检索策略对诊断准确率的影响" required autofocus></label>
-    <label class="wide">研究目标<textarea name="objective" maxlength="2000"></textarea></label>
-    <label class="wide">项目简介<textarea name="description" maxlength="1000"></textarea></label>
+    <label class="wide">研究目标<textarea name="objective" placeholder="希望用这次实验验证什么？" maxlength="2000"></textarea></label>
+    <label class="wide">项目简介<textarea name="description" placeholder="可选，简述背景或已有结果" maxlength="1000"></textarea></label>
     ${hosted?`<div class="wide drop-area" id="project-attachments">
       <label for="project-files">实验文档（可选）</label>
-      <input id="project-files" name="attachments" type="file" accept="${fileTypes}" multiple aria-describedby="project-file-help">
+      <label class="file-choose"><span>选择实验文档</span><input id="project-files" name="attachments" type="file" accept="${fileTypes}" multiple aria-describedby="project-file-help"></label>
       <p class="subtle" id="project-file-help">可拖入或一次选择多份文件。支持文字版 PDF、DOCX、TXT、Markdown、CSV 和 TSV，每份最多 8 MiB。</p>
       <ul id="project-file-list" aria-label="已选实验文档" hidden></ul>
     </div><p class="wide project-progress" role="status" hidden></p>`:""}
@@ -113,7 +113,29 @@ function render() {
       <div class="buttons">${btn("connect","重新打开","primary")}</div></div>`);
     return;
   }
-  $("workspace").innerHTML=state.project?renderPage[state.page]():panel("新建科研项目",projectForm());
+  document.body.classList.toggle("onboarding",!state.project);
+  $("workspace").innerHTML=state.project?renderPage[state.page]():`
+    <div class="start-grid"><section class="intro">
+      <p class="kicker">实验方案审查</p>
+      <h1>先核对方案，<br>再开始实验。</h1>
+      <p>从研究假设出发，检查对照条件、数据划分、评价指标与复现设置。</p>
+      <ol class="trace"><li><b>录入方案</b><span>从文档中选取数据来源</span></li><li><b>复核风险</b><span>对照原文，决定如何修改</span></li><li><b>验证修订</b><span>对比方案版本，记录实测结果</span></li></ol>
+      <p class="storage">${hosted?"项目仅保存在此浏览器。清除网站数据前，请先导出报告。":"项目保存在本机。"}</p>
+    </section>${panel("新建科研项目",projectForm())}</div>`;
+  if (state.project && state.page==="audit" && state.stage==="plan") {
+    const save=$("plan-form")?.querySelector(".buttons");
+    if(save) save.insertAdjacentHTML("afterbegin",'<span id="filled" class="subtle"></span>');
+    updateCount();
+  }
+}
+function refreshControls() {
+  updateModelButton();
+  if (state.page==="audit" && state.stage==="preflight" && state.project) render();
+  const search=$("search-form")?.querySelector("button");
+  if (hosted && search) {
+    search.textContent=state.config.local_models.embedding.ready?"语义检索":"关键词检索";
+    if (state.config.local_models.embedding.ready) document.querySelector(".library-search .control")?.remove();
+  }
 }
 function activeModel() {
   const config=state.config;
@@ -131,6 +153,7 @@ function modelSetup() {
     ${hosted?"<p>规则预审可直接运行。首次使用 Qwen 或 BGE-M3 时，浏览器会获取模型权重。</p>":
       config.ollama_ready?"":`<p class="screen-status">尚未连接 Ollama。<a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">安装 Ollama</a>并启动后刷新状态。</p>`}
     <label class="model-picker">本次审查使用<select id="review-model">${options(rows.filter(item=>item.role==="review").map(item=>[item.name,`${item.name} · ${item.label??"审查"}`]),activeModel().name)}</select></label>
+    ${hosted&&!activeModel()?.ready?`<p role="status" class="screen-status">${activeModel()?.unavailable?"此浏览器未提供 WebGPU。可在支持硬件加速的浏览器重试。":"请在列表中准备所选模型。下载需要访问模型站点。"} ${btn("fallback","改用规则预审","mini")}</p>`:""}
     <ul class="model-list">${rows.map(model=>`<li><div><strong>${esc(model.name)}</strong>
       <span class="subtle">${esc(model.label??"审查")} ${esc(model.size??"")}</span></div>
       <span>${model.ready?tag(hosted?"可以使用":"已下载","green"):model.unavailable?tag("需要 WebGPU"):
@@ -158,7 +181,11 @@ async function connect() {
   state.config=config;
   state.fields=config.fields;
   try {state.reviewModel=localStorage.getItem("hypothesislab-review-model");} catch {}
-  if (state.projects.length && !state.project) await loadProject(state.projects[0].id);
+  if (state.projects.length && !state.project) {
+    let last;
+    try {last=localStorage.getItem("hl-last-project");} catch {}
+    await loadProject(state.projects.find(p=>p.id===last)?.id??state.projects[0].id);
+  }
   if ($("model-dialog").open) fillModelDialog();
   return "";
 }
@@ -202,7 +229,7 @@ async function downloadLocalModel(role,name) {
   }
   if(!completed) throw new Error("下载已中断，请重试。");
   state.config=await request("/config");
-  render();
+  refreshControls();
   if ($("model-dialog").open) {
     fillModelDialog();
     pullStatus(`${name} 可以使用。`);
@@ -230,12 +257,14 @@ function dashboard() {
   </dl>`:empty("保存实验方案后，这里会显示研究问题、数据来源和实验对照。");
   const reviewing=["queued","running"].includes(state.run?.status);
   const status=state.run?statuses[state.run.status]:"尚未审查";
+  const track=[["实验方案",plan?"v"+plan.number:"待录入","audit"],["风险复核",risks.length?risks.length+" 项待处理":status,"audit"],["实测反馈",state.feedback.length+" 条记录","experiments"],["审计报告",state.run||plan?.source_run?"查看报告":"待审查","report"]];
   const riskContent=risks.length?`<ul class="risk-shortlist">${risks.map(row=>`<li>
       <button class="risk-name" type="button" data-action="issue" ${idAttr(row.id)}>${esc(row.title)}</button>
       ${tag(levels[row.severity],levelClass[row.severity])}</li>`).join("")}</ul>`:
     `<div class="risk-state"><p>${reviewing?"正在检查方案，请稍候。":state.run?.status==="failed"?"本次审查失败，可在审查页重试。":state.run?.status==="partial"?"已返回的结果没有待处理风险，仍有审查未完成。":state.run?"当前没有待处理的风险。":"先检查实验方案，审查发现的问题会列在这里。"}</p></div>`;
   return `<div class="section-body">
     ${state.project.description?`<p class="project-description">${esc(state.project.description)}</p>`:""}
+    <div class="timeline">${track.map(([label,value,dest],i)=>`<button type="button" data-action="${i===1?"open-audit":i===0?"edit-plan":"page"}" data-id="${dest}"><small>0${i+1}　${label}</small><strong>${esc(value)}</strong></button>`).join("")}</div>
     <div class="project-overview">
       ${panel("实验方案",planDetails,plan?`<span class="record-id">v${plan.number}</span>`:"")}
       ${panel("待处理风险",riskContent,`<span class="subtle">${risks.length?`${risks.length} 项`:status}</span>`)}
@@ -260,6 +289,7 @@ function planForm(plan) {
   const documents=state.project.documents;
   const imported=state.planDocument;
   return `<div class="plan-workspace"><form id="plan-form" class="form">
+    <div class="wide subtle">* 为审查必填项。可先保存不完整的方案，稍后补齐。</div>
     ${Object.entries(state.fields).map(([field,label])=>{
       const initial=plan?.content[field] ?? (field==="question"?state.project.objective:"");
       return `<label ${["question","hypothesis","dataset","comparison"].includes(field)?'class="wide"':""}>${esc(label)} ${state.config.required.includes(field)?"*":""}
@@ -271,7 +301,7 @@ function planForm(plan) {
   <section class="plan-sources"><h2>实验资料</h2>
     <form id="plan-upload" class="drop-area">
       <label for="plan-file">添加数据集或实验文档</label>
-      <input id="plan-file" name="file" type="file" accept="${fileTypes}" required>
+      <label class="file-choose"><span>选择文件</span><input id="plan-file" name="file" type="file" accept="${fileTypes}" required></label>
       <p class="subtle">PDF、DOCX、TXT、Markdown、CSV、TSV。单份最多 8 MiB。</p>
       <button type="submit" class="btn primary">导入并解析</button>
     </form>
@@ -292,7 +322,7 @@ function preflightView(plan) {
   const body=`<div class="card-body"><h3>${check.ready?"可以发起审查":"请先补齐必填字段"}</h3>
     ${check.blocked.length?`<p><strong>待补字段</strong>　${esc(labels(check.blocked))}</p>`:""}
     ${check.warnings.length?`<p><strong>建议补充</strong>　${esc(labels(check.warnings))}</p>`:""}
-    <p class="subtle">${activeModel()?.name==="规则预审"?"规则预审检查方案字段是否缺失。":`审查模型 ${esc(activeModel()?.name)}。启动后将检查当前方案及相关资料。`}</p>
+    <p class="subtle">${activeModel()?.name==="规则预审"?"规则预审会检查字段缺失和部分明确的设计风险。未命中仍需人工复核。":`审查模型 ${esc(activeModel()?.name)}。启动后将检查当前方案及相关资料。`}</p>
     ${!activeModel()?.ready?"<p>启动前请下载审查模型。</p>":""}
     ${!hosted && state.project.documents.length && !state.config.local_models.embedding.ready?"<p>项目已导入资料，请下载 BGE-M3 以检索资料证据。</p>":""}
     <div class="buttons">${(!activeModel()?.ready || (!hosted && !state.config.local_models.embedding.ready))?btn("model-toggle","设置本地模型"):""} ${btn("run","启动四视角审查","primary",check.ready && activeModel()?.ready && (hosted || !state.project.documents.length || state.config.local_models.embedding.ready)?"":"disabled")}
@@ -310,7 +340,7 @@ function reviewView(toolbar) {
   if (!run) return panel("",toolbar+empty("请先通过信息预检，再启动审查。"));
   const rows=run.issues.filter(r=>(state.filter==="all"||r.severity===state.filter)&&
     (state.decisionFilter==="all"||issueStatus(r)===state.decisionFilter));
-  const steps=panel("",toolbar+`<div class="summary-strip">${run.steps.map(step=>`<div class="summary-cell"><div>${esc(state.config.dimensions[step.dimension])}</div>
+  const steps=panel("",toolbar+`<div class="summary-strip">${run.steps.map(step=>`<div class="summary-cell" data-status="${step.status}"><div>${esc(state.config.dimensions[step.dimension])}</div>
     <small>${statuses[step.status]}${step.attempts>1?`（第 ${step.attempts} 次）`:""}</small>
     ${step.status==="failed"?`<p class="paper-evidence">${esc(step.error)}</p>${btn("retry","重试","mini",idAttr(step.dimension))}`:""}</div>`).join("")}</div>`);
   if (state.preview) return `<div class="section-body">${panel("修订预览",state.previewBody)}</div>`;
@@ -326,7 +356,7 @@ function evidence(ref) {
     ${ref.url?` <a class="inline-action" href="${esc(ref.url)}" target="_blank" rel="noopener noreferrer">查看来源</a>`:""}</div>`;
 }
 function issueDetail(row) {
-  const picked=row.proposals.find(p=>p.id===state.proposal)??row.proposals[0];
+  const picked=row.proposals.find(p=>p.id===(state.proposal??row.decision?.proposal_id))??row.proposals[0];
   const saved=row.decision;
   const choices=options(row.proposals.map(p=>[p.id,`${state.config.dimensions[p.dimension]}（${judgments[p.judgment]}）`]),picked.id);
   const details=`<div class="detail risk-detail-text">
@@ -336,7 +366,7 @@ function issueDetail(row) {
       <div class="proposal"><p>${esc(picked.rationale)}</p>
         ${picked.evidence.length?picked.evidence.map(evidence).join(""):'<p class="subtle">缺少可核对的引文，请补充依据。</p>'}
         <p><strong>建议修改</strong>　${esc(picked.recommendation)}</p><p><strong>如何验证</strong>　${esc(picked.verification)}</p></div>
-      <label>人工决定<select name="action">${options(Object.entries(decisions),state.editDecision?.action??saved?.action??"reset")}</select></label>
+      <label>人工决定<select name="action">${options(Object.entries(decisions).filter(([id])=>id!=="accept" || picked.replacement),state.editDecision?.action??saved?.action??"reset")}</select></label>
       <label class="decision-replacement" ${(state.editDecision?.action??saved?.action)==="edit"?"":"hidden"}>修改后的字段内容<textarea name="replacement" placeholder="选择修改后采纳时填写">${esc(state.editDecision?.replacement??saved?.replacement??picked.replacement)}</textarea></label>
       <label>处理说明<textarea name="note" placeholder="驳回、补证、暂缓或确认已处理时必填">${esc(state.editDecision?.note??saved?.note)}</textarea></label>
       <div class="buttons"><button type="submit" class="btn primary">保存决定</button>${go("graph","查看证据")}</div>
@@ -365,7 +395,7 @@ function library() {
   ]),"lib-table"):empty("尚未导入资料。");
   const imports=`<details class="doc-import"><summary>导入本地文档</summary>
     <form id="upload-form" class="control upload"><label for="library-file">本地文档</label>
-      <input id="library-file" type="file" name="file" accept=".pdf,.docx,.txt,.md,.csv,.tsv" required>
+      <label class="file-choose"><span>选择文件</span><input id="library-file" type="file" name="file" accept=".pdf,.docx,.txt,.md,.csv,.tsv" required></label>
       <button type="submit" class="btn primary">导入文档</button><span class="subtle">单个文件最多 8 MiB</span>
     </form></details>
     <details class="doc-import"><summary>手动添加摘录</summary>
@@ -388,6 +418,7 @@ function library() {
 
 function graph() {
   const run=state.run;
+  if (!run?.issues.length && version()?.source_run && !run) return panel("风险与证据关系",empty("当前修订版尚未重新审查，可回查生成该版本的审查记录。"),btn("source-run","查看来源审查","mini",idAttr(version().source_run)));
   if (!run?.issues.length) return panel("风险与证据关系",empty("开展方案审查后，可在这里查看风险对应的字段和引文。"),go("audit","查看审查"));
   const focus=issue()??run.issues[0];
   const rows=run.issues.map(row=>{
@@ -401,7 +432,7 @@ function graph() {
   });
   const refs=focus.proposals.flatMap(x=>x.evidence);
   const detail=`<div class="card-body"><h3>${esc(focus.title)}</h3>
-    <div class="evidence-path" aria-label="证据关联路径"><span>关联字段</span><strong>${esc(state.fields[focus.field])}</strong></div>
+    <ol class="trace" aria-label="证据关联路径"><li>方案 v${run.version.number} · ${esc(state.fields[focus.field])}</li><li>${esc(focus.title)}</li><li>${refs.length?refs.length+" 条可核对引文":"待补依据"} · ${esc(decisions[issueStatus(focus)])}</li></ol>
     ${refs.length?`<div class="evidence-sources">${refs.map(evidence).join("")}</div>`:"<p>当前条目缺少可核实的证据。</p>"}
     <div class="buttons">${btn("issue","返回风险","mini",idAttr(focus.id))}</div></div>`;
   return `<div class="app-layout">${panel("风险与证据关系",table(["风险","方案字段","证据来源"],rows,"graph-table"),`<span class="subtle">方案 v${run.version.number}</span>`)}
@@ -435,13 +466,16 @@ function experiments() {
   </div>`;
 }
 function report() {
-  if (!state.run) return panel("",`<div class="card-body"><p>选择一份经过审查的方案后即可查看报告。</p>${go("audit","打开审查")}</div>`);
+  const toolbar=versionBar(state.runs.length>1?`<label>审查记录<select id="run-picker">${options(state.runs.map((r,i)=>[r.id,`审查 ${state.runs.length-i} · ${r.model}`]),state.run?.id)}</select></label>`:"");
+  if (!state.reportId) return panel("",toolbar+`<div class="card-body"><p>当前版本还没有审查记录。可切换版本，或先审查这份方案。</p>${go("audit","打开审查")}</div>`);
   $("actions").innerHTML=`${btn("download-report","导出 Markdown","primary")}${btn("print","打印 / 保存 PDF")}`;
-  return `<div class="report-print">${panel("报告内容",state.report===undefined?empty("正在生成报告…"):`<div class="card-body"><pre>${esc(state.report)}</pre></div>`)}</div>`;
+  return `<div class="report-print"><div class="report-controls">${toolbar}</div>${!state.run?`<p class="screen-status">v${version().number} 由下方审查修订生成。报告包含来源方案和修订后的实测反馈。</p>`:""}${panel("报告内容",state.report===undefined?empty("正在生成报告…"):`<div class="card-body"><pre>${esc(state.report)}</pre></div>`)}</div>`;
 }
 
 async function loadProject(id) {
   state.project=await request("/projects/"+id);
+  try {localStorage.setItem("hl-last-project",id);} catch {}
+  state.stage="plan";
   state.document=null;
   state.search=null;
   state.searchQuery="";
@@ -450,6 +484,10 @@ async function loadProject(id) {
 async function loadVersion(id) {
   state.vid=id;
   state.planDraft=null;
+  state.filter=state.decisionFilter="all";
+  const key="hl-draft:"+state.project.id+":"+(id??"new");
+  state.draftKey=key;
+  try { state.planDraft=JSON.parse(sessionStorage.getItem(key)); } catch {}
   state.planDocument=null;
   Object.assign(state,{run:null,runs:[],iid:null,proposal:null,editDecision:null,check:null,preview:null,compare:null,report:undefined,feedback:[],feedbackIssues:[]});
   if (!id) return;
@@ -472,8 +510,9 @@ async function loadRun(id) {
 }
 async function loadReport() {
   state.report=undefined;
-  if (!state.run) return;
-  const response=await localFetch("/runs/"+state.run.id+"/report");
+  state.reportId=state.run?.id??version()?.source_run;
+  if (!state.reportId) return;
+  const response=await localFetch("/runs/"+state.reportId+"/report");
   if (!response.ok) throw new Error("报告暂时无法读取");
   state.report=await response.text();
 }
@@ -486,6 +525,7 @@ async function navigate(page) {
   if (!pages[page] || (!state.project && page!=="dashboard")) return;
   state.page=page;
   state.preview=null;
+  window.scrollTo(0,0);
   if (page==="report") await loadReport();
 }
 async function createProject(form) {
@@ -521,10 +561,16 @@ async function busy(fn) {
   $("workspace").setAttribute("aria-busy","true");
   try {
     const message=await fn();
+    if (message===false) return;
     render();
     if (message) notice(message);
+    if (matchMedia("(max-width:1060px)").matches && state.scrollTarget)
+      document.querySelector(state.scrollTarget)?.scrollIntoView({block:"start"});
+    state.scrollTarget=null;
+    if (message && !$("notice").hidden) $("notice").scrollIntoView({block:"nearest"});
   } catch (error) {
     notice(error.message,true);
+    if (!$("project-dialog").open) $("notice").scrollIntoView({block:"nearest"});
   } finally {
     state.busy=false;
     $("workspace").removeAttribute("aria-busy");
@@ -542,15 +588,32 @@ document.addEventListener("click",event=>{
     input.focus();
     return;
   }
+  if (action==="refresh-model") {
+    request("/config").then(config=>{
+      state.config=config;
+      refreshControls();
+      fillModelDialog();
+      if (!state.downloading) pullStatus("已刷新模型状态。");
+    }).catch(error=>pullStatus(error.message));
+    return;
+  }
   if (action==="model-toggle") {
     openModelDialog();
+    return;
+  }
+  if (action==="fallback") {
+    $("review-model").value="规则预审";
+    $("review-model").dispatchEvent(new Event("change",{bubbles:true}));
     return;
   }
   if (action==="model-download") {
     if (state.downloading) return;
     state.downloading=true;
     element.disabled=true;
-    downloadLocalModel(id,element.dataset.model).catch(error=>{
+    downloadLocalModel(id,element.dataset.model).catch(async error=>{
+      state.config=await request("/config");
+      refreshControls();
+      if ($("model-dialog").open) fillModelDialog();
       pullStatus(error.message);
       if (!$("model-dialog").open) notice(error.message,true);
     }).finally(()=>{
@@ -561,6 +624,7 @@ document.addEventListener("click",event=>{
   }
   const handlers={
     page:()=>navigate(id),
+    "edit-plan":()=>{state.stage="plan";return navigate("audit");},
     "open-audit":()=>{
       state.stage=state.run?"review":version()?"preflight":"plan";
       return navigate("audit");
@@ -569,8 +633,9 @@ document.addEventListener("click",event=>{
       const dialog=$("project-dialog");
       dialog.innerHTML=`<header class="dialog-head"><h2 id="project-dialog-title">新建科研项目</h2></header>${projectForm(true)}`;
       dialog.showModal();
+      return false;
     },
-    stage:()=>{state.stage=id;state.preview=null;},
+    stage:()=>{state.stage=id;state.preview=null;window.scrollTo(0,0);},
     "open-version":async()=>{
       await loadVersion(id);
       state.stage="plan";
@@ -580,7 +645,7 @@ document.addEventListener("click",event=>{
       try { return await connect(); }
       catch (error) {
         throw new Error(error.name==="TypeError" || error.name==="TimeoutError"
-          ?"未连接本机运行器。请启动新版运行器，允许浏览器访问此设备上的应用，再重试。":error.message);
+          ?hosted?"无法加载工作台，请检查网络和浏览器存储权限，再刷新页面。":"未连接本机运行器。请启动新版运行器，允许浏览器访问此设备上的应用，再重试。":error.message);
       }
     },
     "use-document":()=>{
@@ -591,13 +656,10 @@ document.addEventListener("click",event=>{
       if (current.includes(reference)) return "此摘录已在数据来源中。";
       if (current.length+addition.length>2000) throw new Error("数据来源最多 2000 字，请先缩短现有内容。");
       state.planDraft={...state.planDraft,dataset:current+addition};
+      rememberDraft();
       return "已填入数据来源。核对后保存方案。";
     },
-    "refresh-model":async()=>{
-      state.config=await request("/config");
-      fillModelDialog();
-      if (!state.downloading) pullStatus("已刷新本机模型。");
-    },
+
     run:async()=>{
       notice(hosted?"正在提交审查…":"正在检索方案证据，未索引的资料会先生成向量。");
       const run=await json(`/versions/${state.vid}/runs`,"POST",{request_id:crypto.randomUUID(),model:activeModel().name});
@@ -612,11 +674,12 @@ document.addEventListener("click",event=>{
       return "已将失败视角加入队列。";
     },
     issue:()=>{
+      state.scrollTarget=".risk-detail-text";
       state.iid=id;state.editDecision=null;state.proposal=null;state.stage="review";
       return navigate("audit");
     },
     "close-issue":()=>{state.iid=null;state.editDecision=null;},
-    "graph-focus":()=>{state.iid=id;},
+    "graph-focus":()=>{state.iid=id;state.scrollTarget=".app-layout>.panel:last-child";},
     revision:chooseRevision,
     "cancel-preview":()=>{state.preview=null;},
     "confirm-revision":async()=>{
@@ -642,22 +705,23 @@ document.addEventListener("click",event=>{
       return added?`已加入 ${added} 份科研资料。`:"内置科研资料已经加入。";
     },
     "close-document":()=>{state.document=null;},
-    document:async()=>{state.document=await request(`/projects/${state.project.id}/documents/${id}`);},
+    document:async()=>{state.scrollTarget=".app-layout>.panel:last-child";state.document=await request(`/projects/${state.project.id}/documents/${id}`);},
     "delete-document":async()=>{
       if (!window.confirm("从资料库移除此文档？已保存的审查证据仍可回查。")) return;
       await request(`/projects/${state.project.id}/documents/${id}`,{method:"DELETE"});
       state.project=await request("/projects/"+state.project.id);
+      if (state.planDocument?.id===id) state.planDocument=null;
       state.document=null;
       state.search=null;
       return "已移出资料库。";
     },
     "download-report":async()=>{
-      const result=await localFetch(`/runs/${state.run.id}/report`);
+      const result=await localFetch(`/runs/${state.reportId}/report`);
       if (!result.ok) throw new Error("报告下载失败，请重试。");
       const url=URL.createObjectURL(await result.blob());
       const link=document.createElement("a");
       link.href=url;
-      link.download=`hypothesislab-${state.run.id}.md`;
+      link.download=`hypothesislab-${state.reportId}.md`;
       link.click();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
     },
@@ -668,10 +732,12 @@ document.addEventListener("click",event=>{
 document.addEventListener("change",event=>{
   const {id,value}=event.target;
   if (id==="project-files") showProjectFiles(event.target);
+  else if(id==="plan-file"||id==="library-file") event.target.previousElementSibling.textContent=event.target.files[0]?.name||"选择文件";
   if (id==="review-model") {
     state.reviewModel=value;
     try {localStorage.setItem("hypothesislab-review-model",value);} catch {}
-    render();
+    refreshControls();
+    fillModelDialog();
     return;
   }
   if (event.target.form?.id==="decision-form" && event.target.name==="action") {
@@ -681,7 +747,7 @@ document.addEventListener("change",event=>{
     "mobile-nav":()=>navigate(value),
     "project-picker":async()=>{await loadProject(value);await navigate("dashboard");},
     "version-picker":async()=>{await loadVersion(value);if(state.page==="report")await loadReport();},
-    "run-picker":()=>loadRun(value),
+    "run-picker":async()=>{await loadRun(value);if(state.page==="report")await loadReport();},
     "severity-filter":()=>{state.filter=value;},
     "decision-filter":()=>{state.decisionFilter=value;},
     "plan-document":async()=>{
@@ -694,9 +760,20 @@ document.addEventListener("change",event=>{
   };
   if (handlers[id]) busy(handlers[id]);
 });
+function updateCount() {
+  if (!$("filled")) return;
+  const form=$("plan-form");
+  const missing=state.config.required.filter(key=>!form.elements[key].value.trim());
+  $("filled").textContent=`必填项 ${state.config.required.length-missing.length} / ${state.config.required.length}`;
+}
+function rememberDraft() {
+  updateCount();
+  try {sessionStorage.setItem(state.draftKey,JSON.stringify(state.planDraft));} catch {}
+}
 document.addEventListener("input",event=>{
   if (event.target.form?.id==="plan-form" && event.target.name) {
     state.planDraft={...state.planDraft,[event.target.name]:event.target.value};
+    rememberDraft();
   }
   if (event.target.form?.id==="decision-form" && event.target.name && event.target.id!=="proposal-picker") {
     state.editDecision={...state.editDecision,[event.target.name]:event.target.value};
@@ -749,6 +826,7 @@ document.addEventListener("submit",event=>{
     "plan-form":async()=>{
       const saved=await json(`/projects/${pid}/versions`,"POST",{content:data,parent_id:state.vid??null});
       state.project=await request("/projects/"+pid);
+      try {sessionStorage.removeItem(state.draftKey);} catch {}
       await loadVersion(saved.id);
       state.stage="preflight";
       return `已保存方案 v${saved.number}。`;

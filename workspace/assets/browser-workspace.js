@@ -1,6 +1,6 @@
-import {makeChunks,parseUpload,uploadLimit} from "./browser-documents.js";
-import {downloadModel,modelConfig,ruleModel,embeddingActive,embedTexts} from "./browser-models.js";
-import {checkDimension,dimensions,fields,issuesFor,preflight,reportText,required} from "./browser-review.js";
+import {makeChunks,parseUpload,uploadLimit} from "./browser-documents.js?v=web3";
+import {downloadModel,modelConfig,ruleModel,embeddingActive,embedTexts} from "./browser-models.js?v=web3";
+import {checkDimension,dimensions,fields,issuesFor,preflight,reportText,required} from "./browser-review.js?v=web3";
 
 let openDatabase;
 function database() {
@@ -125,7 +125,7 @@ async function search(query,chunks,limit) {
       vectors.set(chunk.id,output[index]);
       candidateVectors.set(chunk.id,output[index]);
     });
-    if (vectors.size>4096) vectors.delete(vectors.keys().next().value);
+    while (vectors.size>4096) vectors.delete(vectors.keys().next().value);
   }
   const [vector]=await embedTexts([query]);
   return chunks.map(chunk=>({...chunk,similarity:similarity(vector,candidateVectors.get(chunk.id))}))
@@ -303,6 +303,10 @@ async function route(path,init) {
         if (!data.metric || !data.observed || !data.note || !["supports","contradicts","inconclusive"].includes(data.outcome)) throw fail("请填写指标、实测值和验证记录。");
         if (data.issue_id && !state.runs.some(run=>(run.id===version.source_run || run.version_id===id) &&
           issuesFor(run).some(issue=>issue.id===data.issue_id))) throw fail("所选风险不属于这个方案版本。");
+        if (data.issue_id) {
+          const matches=state.runs.filter(run=>run.id===version.source_run || run.version_id===id);
+          data.issue_title=matches.flatMap(issuesFor).find(row=>row.id===data.issue_id)?.title;
+        }
         const entry={id:uid(),version_id:id,number:version.number,data,created:now()};
         state.feedback.unshift(entry);
         return entry;

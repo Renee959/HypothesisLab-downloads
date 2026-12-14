@@ -1,4 +1,4 @@
-import {reviewWithModel,ruleModel} from "./browser-models.js";
+import {reviewWithModel,ruleModel} from "./browser-models.js?v=web3";
 
 export const fields = {
   question:"研究问题",hypothesis:"研究假设",task_type:"任务类型",dataset:"数据来源",split:"数据划分",
@@ -58,7 +58,24 @@ export async function checkDimension(run,dimension,docs) {
     rationale:"当前方案缺少该字段的具体内容。",verification:"补齐字段后重新检查。",evidence:[],
   }:null;
   const findings=run.model===ruleModel?[]:await reviewWithModel(run.model,dimensions[dimension],source,Object.keys(fields));
-  return [rule,...findings].map(row=>copyFinding(row,dimension,source)).filter(Boolean);
+  const flags=[];
+  const add=(field,title,pattern,recommendation,verification)=>{
+    const ref=source.find(s=>s.field===field);
+    const quote=ref?.text.match(pattern)?.[0];
+    if (quote) flags.push({field,title,recommendation,verification,severity:dimension==="repro"?"medium":"high",judgment:"potential",
+      rationale:"请核对方案中的这段表述是否会影响结论。",evidence:[{source_id:ref.source_id,quote:ref.text.slice(0,240)}]});
+  };
+  if(run.model===ruleModel) {
+    if(dimension==="data") add("split","检查预处理是否使用了测试数据",/先(?:在|对|用)?(?:全量|全部|完整)数据.{0,14}(?:归一化|标准化).{0,10}(?:再|后).{0,6}(?:划分|切分)/,
+      "先划分数据，在训练集上拟合预处理参数。","核查拟合时使用的样本编号。");
+    if(dimension==="method" && /(?:单轮|一轮|1轮)/.test(run.version.content.comparison) && /(?:多轮|三轮|3轮)/.test(run.version.content.comparison)) add("comparison","索引和诊断轮数可能同时变化",/(?:单轮|一轮|1轮).{0,60}索引.{0,50}(?:多轮|三轮|3轮)|索引.{0,20}(?:单轮|一轮|1轮).{0,60}索引.{0,20}(?:多轮|三轮|3轮)/,
+      "固定诊断轮数，再单独比较两种索引。","在相同轮数下比较主指标。");
+    if(dimension==="metrics") add("metrics","仅报告最优结果可能高估效果",/(?:只|仅)(?:报告|保留|记录|取).{0,8}(?:最高|最佳|最好|最优)/,
+      "预先确定汇总方式，报告多次运行的分布。","逐次复核全部运行记录。");
+    if(dimension==="repro") add("training","随机种子未固定或未记录",/(?:不固定|不记录|未记录|未固定)随机种子/,
+      "保存各次运行的种子及环境版本。","用相同配置复跑一次。");
+  }
+  return [rule,...flags,...findings].map(row=>copyFinding(row,dimension,source)).filter(Boolean);
 }
 
 export function issuesFor(run) {
@@ -93,6 +110,6 @@ export function reportText(run,revisions,feedback) {
         `  - 建议 ${proposal.recommendation}`,`  - 验证 ${proposal.verification}`]),"",
     ]),
     "## 修订版本","",...revisions.flatMap(version=>[`- v${version.number}`,...version.changes.map(change=>`  - ${fields[change.field]} · 修改前 ${change.before} · 修改后 ${change.after}`)]),
-    "","## 实验结果反馈","",...feedback.map(({number,data})=>`- v${number} · ${data.metric} · 实测 ${data.observed}${data.expected?" · 预期 "+data.expected:""} · ${data.note}`),
+    "","## 实验结果反馈","",...feedback.map(({number,data})=>`- v${number} · ${data.metric} · 实测 ${data.observed}${data.expected?" · 预期 "+data.expected:""} · ${({supports:"支持",contradicts:"反驳",inconclusive:"暂不确定"})[data.outcome]??"暂不确定"}${data.issue_title?" · 关联风险 "+data.issue_title:""} · ${data.note}`),
   ].join("\n")+"\n";
 }
