@@ -8,7 +8,7 @@
 
 > 本套资料针对公开个人网页版。案例数据为合成材料，模型下载及真实推理尚未完成验收。R07 为候选需求，尚未上线。
 
-**[竞品分析](02-competition.md)**　[合订本](00-handbook.md)　[完整下载（含图片）](https://renee959.github.io/HypothesisLab-downloads/docs/HypothesisLab-Markdown.zip)
+**[竞品分析](02-competition.md)**　[完整下载（含图片）](https://renee959.github.io/HypothesisLab-downloads/docs/HypothesisLab-Markdown.zip)
 
 | 文档 | 内容 |
 |---|---|

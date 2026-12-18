@@ -1,6 +1,6 @@
 # 核心流程原型与设计评审
 
-[文档首页](README.md) · [产品文档合订本](00-handbook.md)
+[文档首页](README.md)
 
 > 05　设计评审 · 结构参考　[Atlassian Design review](https://www.atlassian.com/software/confluence/templates/design-review)
 

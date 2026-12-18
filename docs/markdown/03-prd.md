@@ -1,6 +1,6 @@
 # 产品需求文档　实验方案审查与结果回查
 
-[文档首页](README.md) · [产品文档合订本](00-handbook.md)
+[文档首页](README.md)
 
 > 03　产品需求 · 结构参考　[Atlassian Product requirements](https://www.atlassian.com/software/confluence/templates/product-requirements/)
 

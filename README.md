@@ -2,9 +2,9 @@
 
 HypothesisLab 是面向研究生和算法工程师的实验方案审查工具。实验开始前，研究者可以核对对照条件、数据划分和计分规则。实验结束后，可以从一条结果回查当时执行的方案、修改过的字段和保留的理由。
 
-**[打开 HiRag-TeleLogs 演示](https://renee959.github.io/HypothesisLab-downloads/demo/)**　[使用自己的方案](https://renee959.github.io/HypothesisLab-downloads/workspace/)　[阅读产品文档](docs/markdown/README.md)
+**[打开 HiRag-TeleLogs 演示](https://renee959.github.io/HypothesisLab-downloads/demo/)**　[使用自己的方案](https://renee959.github.io/HypothesisLab-downloads/workspace/)
 
-首次体验无需安装桌面程序或下载模型。演示页使用预置的合成数据，正式工作台首次打开时为空。
+当前公开版直接在浏览器中运行，无需安装 Windows 运行器。使用规则预审也无需下载模型。演示页使用预置的合成数据，正式工作台首次打开时为空。
 
 ## 从一次组会追问开始
 
@@ -39,18 +39,3 @@ HypothesisLab 是面向研究生和算法工程师的实验方案审查工具。
 模型按需准备，首次下载需要网络连接。不同设备上的完整下载、缓存复用及推理表现仍待验证。规则预审可能漏掉同义表述，也可能将已废止的做法识别为风险。没有提示不代表方案已通过科学性审查。
 
 **数据保存。** 正式工作台将项目保存在当前浏览器的 IndexedDB 中。更换设备或清除站点数据后，可能无法继续访问原项目。请另行保存原始材料和实验记录。导出的报告不能恢复完整项目。
-
-## 产品经理文档
-
-[阅读合订本](docs/markdown/00-handbook.md)　[下载 Markdown 文档及截图](https://renee959.github.io/HypothesisLab-downloads/docs/HypothesisLab-Markdown.zip)
-
-| 文档 | 主要内容 |
-| --- | --- |
-| [项目说明](docs/markdown/01-project.md) | 目标用户、需求来源和产品边界 |
-| [竞品分析](docs/markdown/02-competition.md) | EasyResearch、ResearchOS、QED Science、NC3Rs EDA 的工作方式、采用成本与替代关系 |
-| [产品需求文档 PRD](docs/markdown/03-prd.md) | 用户故事、优先级、功能规则、异常处理及待决事项 |
-| [用户故事地图与业务流程](docs/markdown/04-workflow.md) | 审查路径、异常分支及报告与版本之间的关系 |
-| [核心流程原型](docs/markdown/05-prototype.md) | 十个实际界面、交互说明与验收条件 |
-| [功能验收记录](docs/markdown/06-qa.md) | 已验证的功能、已知误报与漏检、尚未覆盖的使用环境 |
-
-本仓库发布 HypothesisLab 个人网页版、独立演示和产品文档。

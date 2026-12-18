@@ -1,6 +1,6 @@
 # HypothesisLab 实验方案审查与版本管理
 
-[文档首页](README.md) · [产品文档合订本](00-handbook.md)
+[文档首页](README.md)
 
 > 01　项目概览 · 结构参考　[Atlassian Project poster](https://www.atlassian.com/software/confluence/templates/project-poster)
 

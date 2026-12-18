@@ -1,6 +1,6 @@
 # 用户故事地图　从设计到结果回查
 
-[文档首页](README.md) · [产品文档合订本](00-handbook.md)
+[文档首页](README.md)
 
 > 04　业务流程 · 结构参考　[Atlassian User story map](https://www.atlassian.com/software/confluence/templates/user-story-map)
 
