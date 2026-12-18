@@ -1,10 +1,56 @@
-# HypothesisLab-downloads
-Public Windows launcher downloads for HypothesisLab. Research data and models stay on each user device.
+# HypothesisLab
 
-## HypothesisLab 产品文档
+HypothesisLab 是面向研究生和算法工程师的实验方案审查工具。实验开始前，研究者可以核对对照条件、数据划分和计分规则。实验结束后，可以从一条结果回查当时执行的方案、修改过的字段和保留的理由。
 
-[Markdown 文档目录](docs/markdown/README.md) · [竞品分析](docs/markdown/02-competition.md) · [产品需求文档](docs/markdown/03-prd.md) · [合订本](docs/markdown/00-handbook.md)
+**[打开 HiRag-TeleLogs 演示](https://renee959.github.io/HypothesisLab-downloads/demo/)**　[使用自己的方案](https://renee959.github.io/HypothesisLab-downloads/workspace/)　[阅读产品文档](docs/markdown/README.md)
 
-[下载完整 Markdown 包（含截图）](https://renee959.github.io/HypothesisLab-downloads/docs/HypothesisLab-Markdown.zip) · [历史 Word 版本](docs/word/README.md)
+首次体验无需安装桌面程序或下载模型。演示页使用预置的合成数据，正式工作台首次打开时为空。
 
-[正式工作台](https://renee959.github.io/HypothesisLab-downloads/workspace/) · [独立演示](https://renee959.github.io/HypothesisLab-downloads/demo/)
+## 从一次组会追问开始
+
+在 HiRag-TeleLogs 案例中，研究者想知道，换一种检索索引能否提高 5G 故障诊断的首答准确率。草案允许基线组回答一次，实验组回答三次。
+
+**如果实验组的得分更高，能否把差异归因于索引？**
+
+关键在于评分脚本取哪一次回答。如果两组都只取首答，后续回答也不会改写首答记录，轮数差异本身不足以否定这次比较。如果一组取第一次、另一组取第三次，额外的回答机会也可能影响分差。
+
+工作台会提示需要复核的原文。研究者查阅评分脚本后，可以修改方案、说明保留原设计的理由，或将问题标记为待补证。演示案例中的成绩仅用于说明操作流程。
+
+![方案审查界面，左侧为风险清单，右侧为原文依据和处理选项](docs/markdown/assets/05-review.png)
+
+## 用自己的方案完成一次审查
+
+1. **新建项目。** 输入项目名称，可同时导入文字版 PDF、DOCX、TXT、Markdown、CSV 或 TSV。单个文件不超过 8 MiB。
+2. **保存方案。** 填写研究问题、研究假设、任务类型、数据来源、基线与实验组、评价指标。尚未填完也可以先保存。
+3. **启动规则预审。** 从方法与归因、数据划分、评价指标、可复现性四个角度查看提示。逐条核对原文，决定是否采纳。
+4. **确认修订。** 预览字段差异后再生成新版本。原方案及审查记录仍可查看。
+5. **登记结果。** 在自己的评测环境中运行实验，回到工作台选择实际执行的版本，填写指标、实测值和验证记录。审计报告可导出为 Markdown，也可用浏览器打印为 PDF。
+
+例如，若审查的是 v1，研究者修改后执行的是 v2，应把成绩登记在 v2。这样读者能分清原稿中的风险和修订后的结果。
+
+## 什么时候需要下载模型
+
+| 任务 | 使用方式 |
+| --- | --- |
+| 导入资料、关键词检索、规则预审、版本比较与报告导出 | 直接使用网页版，无需模型 |
+| 按语义查找相关资料 | 在使用者的设备上准备 BGE-M3 |
+| 用本地生成模型审查方案 | 在模型菜单选择 Qwen2.5 的 1.5B、3B 或 7B 版本，需要浏览器与设备支持 WebGPU |
+
+模型按需准备，首次下载需要网络连接。不同设备上的完整下载、缓存复用及推理表现仍待验证。规则预审可能漏掉同义表述，也可能将已废止的做法识别为风险。没有提示不代表方案已通过科学性审查。
+
+**数据保存。** 正式工作台将项目保存在当前浏览器的 IndexedDB 中。更换设备或清除站点数据后，可能无法继续访问原项目。请另行保存原始材料和实验记录。导出的报告不能恢复完整项目。
+
+## 产品经理文档
+
+[阅读合订本](docs/markdown/00-handbook.md)　[下载 Markdown 文档及截图](https://renee959.github.io/HypothesisLab-downloads/docs/HypothesisLab-Markdown.zip)
+
+| 文档 | 主要内容 |
+| --- | --- |
+| [项目说明](docs/markdown/01-project.md) | 目标用户、需求来源和产品边界 |
+| [竞品分析](docs/markdown/02-competition.md) | EasyResearch、ResearchOS、QED Science、NC3Rs EDA 的工作方式、采用成本与替代关系 |
+| [产品需求文档 PRD](docs/markdown/03-prd.md) | 用户故事、优先级、功能规则、异常处理及待决事项 |
+| [用户故事地图与业务流程](docs/markdown/04-workflow.md) | 审查路径、异常分支及报告与版本之间的关系 |
+| [核心流程原型](docs/markdown/05-prototype.md) | 十个实际界面、交互说明与验收条件 |
+| [功能验收记录](docs/markdown/06-qa.md) | 已验证的功能、已知误报与漏检、尚未覆盖的使用环境 |
+
+本仓库发布 HypothesisLab 个人网页版、独立演示和产品文档。
